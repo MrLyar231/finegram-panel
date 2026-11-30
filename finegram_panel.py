@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.2"
+__version__ = "4.1.3"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -152,6 +152,7 @@ class FinegramPanel(BasePlugin):
         BasePlugin.__init__(self)
         self._styled = set()
         self._originals = {}
+        self._view_padding = {}
 
     def on_plugin_load(self):
         self._install_compact_hook()
@@ -160,32 +161,11 @@ class FinegramPanel(BasePlugin):
             run_on_ui_thread(self._apply_theme, 1200)
 
     def _sync_compact(self):
-        enabled = bool(self.get_setting("compact_input", False))
-        try:
-            from com.th3nekit.finegram.core.configs import FinegramChatsConfig
-            config = FinegramChatsConfig.INSTANCE
-            try:
-                config.setIOSMessageInputField(enabled)
-            except Exception:
-                pass
-            try:
-                config.setJoinedInputBubbles(enabled)
-            except Exception:
-                pass
-        except Exception:
-            self.logger.exception("config setter failed, using preferences")
-        try:
-            from android.content import Activity
-            from org.telegram.messenger import ApplicationLoader
-            context = ApplicationLoader.applicationContext
-            prefs = context.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
-            editor = prefs.edit()
-            editor.putBoolean("CP_iOSMessageInputField", enabled)
-            editor.putBoolean("FG_JoinedInputBubbles", enabled)
-            editor.apply()
-        except Exception:
-            self.logger.exception("preferences write failed")
-        self.logger.info("compact input set to %s", enabled)
+        # Никаких флагов iOS и никаких изменений по высоте — только боковые зазоры
+        # задаются в хуке onMeasure. Здесь просто clearing состояния стилизации.
+        self._styled = set()
+        self._originals = {}
+        self._view_padding = {}
 
     def _install_compact_hook(self):
         try:
@@ -205,6 +185,13 @@ class FinegramPanel(BasePlugin):
                     key = int(view.hashCode())
                     enabled = bool(self.get_setting("compact_input", False))
                     if not enabled:
+                        original_padding = self._view_padding.pop(key, None)
+                        if original_padding is not None:
+                            try:
+                                view.setPadding(original_padding[0], original_padding[1],
+                                                original_padding[2], original_padding[3])
+                            except Exception:
+                                pass
                         for (saved_key, name), background in list(self._originals.items()):
                             if saved_key == key:
                                 try:
@@ -226,6 +213,13 @@ class FinegramPanel(BasePlugin):
                     radius = AndroidUtilities.dp(24)
                     margin = AndroidUtilities.dp(6)
                     color = Theme.getColor(Theme.key_chat_inBubble)
+                    try:
+                        self._view_padding[key] = (view.getPaddingLeft(), view.getPaddingTop(),
+                                                   view.getPaddingRight(), view.getPaddingBottom())
+                        view.setPadding(margin, self._view_padding[key][1],
+                                        margin, self._view_padding[key][3])
+                    except Exception:
+                        pass
                     names = ("messageEditTextContainer", "emojiButton", "attachLayout",
                              "sendButtonContainer", "audioVideoSendButton")
                     for name in names:
@@ -449,7 +443,7 @@ class FinegramPanel(BasePlugin):
             Divider(),
             Switch(key="compact_input", text="Компактный ввод",
                    default=False, icon="msg_edit",
-                   subtext="Скруглённые пузыри кнопок и поля ввода с зазорами",
+                   subtext="Только боковые зазоры слева и справа, высота не меняется",
                    on_change=self._on_compact_changed),
             Divider(),
             Header(text="Действия"),
