@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.8"
+__version__ = "4.1.9"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -153,6 +153,7 @@ class FinegramPanel(BasePlugin):
         self._styled = set()
         self._originals = {}
         self._view_padding = {}
+        self._view_background = {}
 
     def on_plugin_load(self):
         self._install_compact_hook()
@@ -166,6 +167,7 @@ class FinegramPanel(BasePlugin):
         self._styled = set()
         self._originals = {}
         self._view_padding = {}
+        self._view_background = {}
 
     def _install_compact_hook(self):
         try:
@@ -185,6 +187,12 @@ class FinegramPanel(BasePlugin):
                         self.logger.info("compact hook fired enabled=%s view=%s",
                                          enabled, view.getClass().getName())
                     if not enabled:
+                        original_background = self._view_background.pop(key, None)
+                        if original_background is not None:
+                            try:
+                                view.setBackground(original_background)
+                            except Exception:
+                                pass
                         original_padding = self._view_padding.pop(key, None)
                         if original_padding is not None:
                             try:
@@ -207,11 +215,17 @@ class FinegramPanel(BasePlugin):
                         return
 
                     from android.graphics.drawable import GradientDrawable
+                    from android.graphics import Color
                     from org.telegram.messenger import AndroidUtilities
                     from org.telegram.ui.ActionBar import Theme
 
-                    margin = AndroidUtilities.dp(8)
-                    radius = AndroidUtilities.dp(24)
+                    margin = AndroidUtilities.dp(4)
+                    radius = AndroidUtilities.dp(12)
+                    try:
+                        self._view_background[key] = view.getBackground()
+                        view.setBackgroundColor(Color.TRANSPARENT)
+                    except Exception:
+                        pass
                     color = Theme.getColor(Theme.key_chat_inBubble)
                     # Только три внешних контейнера: вложение / поле ввода / кнопки справа
                     names = ("attachLayout", "messageEditTextContainer", "sendButtonContainer")
@@ -227,7 +241,7 @@ class FinegramPanel(BasePlugin):
                             background.setCornerRadius(radius)
                             background.setColor(color)
                             try:
-                                background.setAlpha(170)
+                                background.setAlpha(120)
                             except Exception:
                                 pass
                             child.setBackground(background)
