@@ -19,11 +19,9 @@ from ui.settings import Header, Selector, Switch, Text
 __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фоны, пузыри и авто-ночь"
-__author__ = "OpenCode"
-__version__ = "3.2.1"
+__author__ = "@MrLyar231"
+__version__ = "3.3.0"
 __icon__ = "exteraPlugins/1"
-__app_version__ = ">=12.5.1"
-__sdk_version__ = ">=1.4.4.3"
 
 # Источники обновления — пробуются по очереди, пока один не сработает.
 UPDATE_URLS = (
@@ -2042,7 +2040,7 @@ class FinegramPanelPlugin(BasePlugin):
         if activity is None:
             return
         builder = AlertDialogBuilder(activity)
-        builder.set_title("Finegram Panel 3.2")
+        builder.set_title("Finegram Panel 3.3")
         builder.set_message(
             "4 темы, 5 акцентов, 4 фона и 3 стиля пузырей. "
             "Открой это меню из главного меню или ящика приложений."

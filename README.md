@@ -1,11 +1,15 @@
-# Finegram Panel 3.2.1 — панель оформления с меню
+# Finegram Panel 3.3.0 — панель оформления с меню
+
+Автор: **@MrLyar231**
 
 Публичный репозиторий: https://github.com/MrLyar231/finegram-panel
 
-**Скачать плагин:** https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py
+**Скачать плагин:** https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.plugin
 
-Если ссылка выше недоступна, файл есть и в репозитории:
-https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py
+Если клиент просит файл `.py`, используй:
+https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py
+
+Raw-ссылка: https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py
 
 ## Возможности
 - **Своё меню**: пункты «Открыть меню оформления» в главном меню и в ящике; внутри — темы,
@@ -30,5 +34,6 @@ https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.p
 3. Пользователи нажимают «Обновить плагин» — плагин видит новую версию и ставит её.
 
 ## Техническое
-- Finegram / exteraGram Python SDK `>=1.4.4.3`, клиент `>=12.5.1`.
+- Ограничения версий (`app_version`/`sdk_version`) убраны — плагин не должен помечаться
+  как «неподдерживаемый» из-за несовпадения версий. Автор: `@MrLyar231`.
 - Пересборка: `make_finegram_panel.py`; проверки: `test_panel.py`, `check_panel.py`.
