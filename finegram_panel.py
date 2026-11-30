@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.3"
+__version__ = "4.1.4"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -211,7 +211,7 @@ class FinegramPanel(BasePlugin):
                     from org.telegram.ui.ActionBar import Theme
 
                     radius = AndroidUtilities.dp(24)
-                    margin = AndroidUtilities.dp(6)
+                    margin = AndroidUtilities.dp(32)
                     color = Theme.getColor(Theme.key_chat_inBubble)
                     try:
                         self._view_padding[key] = (view.getPaddingLeft(), view.getPaddingTop(),
