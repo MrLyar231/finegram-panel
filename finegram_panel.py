@@ -5,7 +5,7 @@
 import os
 
 from android_utils import run_on_ui_thread
-from base_plugin import BasePlugin, hook_wrapper
+from base_plugin import BasePlugin
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
 from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.6"
+__version__ = "4.0.7"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -149,54 +149,22 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index,
 
 class FinegramPanel(BasePlugin):
     def on_plugin_load(self):
-        self._install_compact_hook()
+        self._sync_compact()
         if self.get_setting("apply_on_start", True):
             run_on_ui_thread(self._apply_theme, 1200)
 
-    def _install_compact_hook(self):
+    def on_setting_changed(self, key, value):
+        if key == "compact_input":
+            run_on_ui_thread(self._sync_compact)
+
+    def _sync_compact(self):
         try:
-            from hook_utils import get_method
-            method = get_method(
-                "org.telegram.ui.Components.ChatActivityEnterView",
-                "onMeasure", "int", "int")
-            if method is None:
-                return
-
-            def before(param):
-                try:
-                    if not self.get_setting("compact_input", False):
-                        return
-                    from org.telegram.messenger import AndroidUtilities
-                    args = param.args
-                    if args is None or len(args) < 2:
-                        return
-                    view = param.thisObject
-                    if view is None:
-                        return
-                    pad = int(AndroidUtilities.dp(8))
-                    try:
-                        view.setPadding(pad, int(AndroidUtilities.dp(4)), pad,
-                                        int(AndroidUtilities.dp(4)))
-                    except Exception:
-                        pass
-                    try:
-                        params = view.getLayoutParams()
-                        if params is not None:
-                            params.leftMargin = pad
-                            params.rightMargin = pad
-                            params.topMargin = int(AndroidUtilities.dp(4))
-                            params.bottomMargin = int(AndroidUtilities.dp(4))
-                            view.setLayoutParams(params)
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
-
-            self.hook_method(method, hook_wrapper(before=before), priority=5)
-
-
+            from com.th3nekit.finegram.core.configs import FinegramChatsConfig
+            enabled = bool(self.get_setting("compact_input", False))
+            FinegramChatsConfig.INSTANCE.setIOSMessageInputField(enabled)
+            self.logger.info("iOS input field set to %s", enabled)
         except Exception:
-            self.logger.warning("compact input hook skipped")
+            self.logger.exception("cannot switch compact input")
 
     def _bubble(self, text, subtext="", on_click=None):
         from ui.settings import Custom
@@ -225,7 +193,8 @@ class FinegramPanel(BasePlugin):
                 label.setPadding(pad, pad, pad, pad)
                 wrapper = FrameLayout(context)
                 params = FrameLayout.LayoutParams(-1, -2)
-                params.setMargins(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4))
+                edge = -AndroidUtilities.dp(14)
+                params.setMargins(edge, AndroidUtilities.dp(4), edge, AndroidUtilities.dp(4))
                 wrapper.addView(label, params)
                 return wrapper
             except Exception:
@@ -346,6 +315,7 @@ class FinegramPanel(BasePlugin):
         run_on_ui_thread(self._apply_theme)
 
     def _apply_theme(self):
+        self._sync_compact()
         try:
             from java.io import File
             from org.telegram.ui.ActionBar import Theme
