@@ -11,9 +11,9 @@ from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
 __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
-__description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
+__description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.0"
+__version__ = "4.1.1"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -192,6 +192,56 @@ class FinegramPanel(BasePlugin):
         except Exception:
             self.logger.info(message)
 
+    def _restart_click(self, *args):
+        def show():
+            try:
+                from ui.alert import AlertDialogBuilder
+                from client_utils import get_last_fragment
+                fragment = get_last_fragment()
+                activity = fragment.getParentActivity() if fragment else None
+                if activity is None:
+                    self._restart_app()
+                    return
+
+                def yes(dialog, which):
+                    dialog.dismiss()
+                    self._restart_app()
+
+                builder = AlertDialogBuilder(activity)
+                builder.set_title("Перезапустить Finegram?")
+                builder.set_message("Клиент закроется и откроется заново. Несохранённые черновики могут потеряться.")
+                builder.set_positive_button("Да", yes)
+                builder.set_negative_button("Нет", lambda dlg, which: dlg.dismiss())
+                builder.show()
+            except Exception:
+                self._restart_app()
+
+        run_on_ui_thread(show)
+
+    def _restart_app(self):
+        try:
+            from android.content import Context, Intent
+            from android.app import AlarmManager, PendingIntent
+            from android.os import Process
+            from java.lang import System
+            from org.telegram.messenger import ApplicationLoader
+
+            context = ApplicationLoader.applicationContext
+            launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName())
+            if launch is not None:
+                try:
+                    flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                except Exception:
+                    flags = PendingIntent.FLAG_UPDATE_CURRENT
+                pending = PendingIntent.getActivity(context, 4242, launch, flags)
+                alarm = context.getSystemService(Context.ALARM_SERVICE)
+                alarm.set(AlarmManager.RTC, System.currentTimeMillis() + 1200, pending)
+            Process.killProcess(Process.myPid())
+            System.exit(0)
+        except Exception:
+            self.logger.exception("restart failed")
+            self._notify("Не удалось перезапустить — закрой и открой Finegram вручную")
+
     def _bubble(self, text, subtext="", on_click=None):
         from ui.settings import Custom
 
@@ -334,6 +384,10 @@ class FinegramPanel(BasePlugin):
             Text(text="Установить изменение",
                  subtext="Применить выбранные настройки с подтверждением",
                  icon="msg_check", on_click=self._apply_click),
+            Divider(),
+            Text(text="Перезапустить Finegram",
+                 subtext="Закрыть и открыть клиент заново",
+                 icon="msg_restart", on_click=self._restart_click),
             Divider(),
             Text(text="Автор: @MrLyar231", icon="msg_info"),
         ]
