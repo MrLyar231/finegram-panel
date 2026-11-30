@@ -5,7 +5,7 @@
 import os
 
 from android_utils import run_on_ui_thread
-from base_plugin import BasePlugin, MenuItemData, MenuItemType, hook_wrapper
+from base_plugin import BasePlugin, hook_wrapper
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
 from ui.settings import Divider, Header, Selector, Switch, Text
 
@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.2"
+__version__ = "4.0.3"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -134,24 +134,6 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index):
 
 class FinegramPanel(BasePlugin):
     def on_plugin_load(self):
-        self.add_menu_item(MenuItemData(
-            menu_type=MenuItemType.MAIN_MENU,
-            text="Открыть меню оформления",
-            icon="msg_settings",
-            on_click=self._open_menu,
-        ))
-        self.add_menu_item(MenuItemData(
-            menu_type=MenuItemType.MAIN_MENU,
-            text="Применить оформление",
-            icon="msg_check",
-            on_click=self._apply_click,
-        ))
-        self.add_menu_item(MenuItemData(
-            menu_type=MenuItemType.MAIN_MENU,
-            text="Обновить плагин",
-            icon="msg_download",
-            on_click=self._update_click,
-        ))
         self._install_compact_hook()
         if self.get_setting("apply_on_start", True):
             run_on_ui_thread(self._apply_theme, 1200)
@@ -230,23 +212,20 @@ class FinegramPanel(BasePlugin):
             Switch(key="compact_input", text="Компактный ввод (iOS)",
                    default=False, icon="msg_edit"),
             Divider(),
-            Header(text="Меню"),
-            Text(text="Открыть меню оформления",
-                 subtext="Также доступно в главном меню",
-                 icon="msg_settings", on_click=self._open_menu),
-            Divider(),
+            Header(text="Действия"),
             Text(text="Обновить плагин",
                  subtext="Ссылка уже встроена — вставлять ничего не нужно",
                  icon="msg_download", on_click=self._update_click),
             Divider(),
             Header(text="О плагине"),
             Text(text="Автор: @MrLyar231", icon="msg_info"),
+            Divider(),
+            Text(text="Установить изменение",
+                 subtext="Применить выбранные настройки с подтверждением",
+                 icon="msg_check", on_click=self._apply_click),
         ]
 
     def _changed(self, index):
-        run_on_ui_thread(self._apply_theme)
-
-    def _apply_click(self, *args):
         run_on_ui_thread(self._apply_theme)
 
     def _apply_theme(self):
@@ -268,66 +247,32 @@ class FinegramPanel(BasePlugin):
         except Exception:
             self.logger.exception("theme apply failed")
 
-    def _open_menu(self, *args):
-        run_on_ui_thread(self._show_menu)
+    def _apply_click(self, *args):
+        run_on_ui_thread(self._confirm_apply)
 
-    def _show_menu(self):
+    def _confirm_apply(self):
         try:
             from ui.alert import AlertDialogBuilder
             from client_utils import get_last_fragment
             fragment = get_last_fragment()
             activity = fragment.getParentActivity() if fragment else None
             if activity is None:
-                return
-            theme = THEME_NAMES[max(0, min(int(self.get_setting("theme_index", 0) or 0), 1))]
-            accent = ACCENTS[max(0, min(int(self.get_setting("accent_index", 0) or 0), 4))][0]
-            items = [
-                "Тема: " + theme,
-                "Цвет текста: " + accent,
-                "Применить сейчас",
-                "Обновить плагин",
-            ]
-            builder = AlertDialogBuilder(activity)
-            builder.set_title("Finegram Panel")
-            builder.set_items(items, lambda dlg, which: self._menu_pick(dlg, which))
-            builder.set_negative_button("Закрыть", lambda dlg, which: dlg.dismiss())
-            builder.show()
-        except Exception:
-            self.logger.exception("menu unavailable")
-
-    def _menu_pick(self, dialog, which):
-        try:
-            dialog.dismiss()
-        except Exception:
-            pass
-        if which == 0:
-            self._submenu("Тема", THEME_NAMES, "theme_index")
-        elif which == 1:
-            self._submenu("Цвет текста", [a[0] for a in ACCENTS], "accent_index")
-        elif which == 2:
-            self._apply_theme()
-        elif which == 3:
-            self._update_click()
-
-    def _submenu(self, title, labels, key):
-        try:
-            from ui.alert import AlertDialogBuilder
-            from client_utils import get_last_fragment
-            fragment = get_last_fragment()
-            activity = fragment.getParentActivity() if fragment else None
-            if activity is None:
-                return
-            def on_pick(dlg, which):
-                dlg.dismiss()
-                self.set_setting(key, which, reload_settings=True)
                 self._apply_theme()
+                return
+
+            def on_yes(dialog, which):
+                dialog.dismiss()
+                self._apply_theme()
+
             builder = AlertDialogBuilder(activity)
-            builder.set_title(title)
-            builder.set_items(labels, on_pick)
-            builder.set_negative_button("Назад", lambda dlg, which: run_on_ui_thread(self._show_menu))
+            builder.set_title("Установить изменение?")
+            builder.set_message("Выбранные тема и настройки будут применены сейчас.")
+            builder.set_positive_button("Да", on_yes)
+            builder.set_negative_button("Нет", lambda dlg, which: dlg.dismiss())
             builder.show()
         except Exception:
-            self.logger.exception("submenu unavailable")
+            self.logger.exception("confirmation unavailable, applying directly")
+            self._apply_theme()
 
     def _update_click(self, *args):
         try:
