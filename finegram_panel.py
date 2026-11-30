@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.9"
+__version__ = "4.1.0"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -154,18 +154,43 @@ class FinegramPanel(BasePlugin):
             run_on_ui_thread(self._apply_theme, 1200)
 
     def _sync_compact(self):
+        enabled = bool(self.get_setting("compact_input", False))
         try:
             from com.th3nekit.finegram.core.configs import FinegramChatsConfig
-            enabled = bool(self.get_setting("compact_input", False))
             config = FinegramChatsConfig.INSTANCE
-            config.setIOSMessageInputField(enabled)
+            try:
+                config.setIOSMessageInputField(enabled)
+            except Exception:
+                pass
             try:
                 config.setJoinedInputBubbles(enabled)
             except Exception:
                 pass
-            self.logger.info("compact input set to %s", enabled)
         except Exception:
-            self.logger.exception("cannot set compact input")
+            self.logger.exception("config setter failed, using preferences")
+        try:
+            from android.content import Activity
+            from org.telegram.messenger import ApplicationLoader
+            context = ApplicationLoader.applicationContext
+            prefs = context.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+            editor = prefs.edit()
+            editor.putBoolean("CP_iOSMessageInputField", enabled)
+            editor.putBoolean("FG_JoinedInputBubbles", enabled)
+            editor.apply()
+        except Exception:
+            self.logger.exception("preferences write failed")
+        self.logger.info("compact input set to %s", enabled)
+
+    def _on_compact_changed(self, value):
+        self._sync_compact()
+        self._notify("Компактный ввод: " + ("вкл" if value else "выкл") + " — перезапусти Finegram")
+
+    def _notify(self, message):
+        try:
+            from ui.bulletin import BulletinHelper
+            BulletinHelper.show_info(message)
+        except Exception:
+            self.logger.info(message)
 
     def _bubble(self, text, subtext="", on_click=None):
         from ui.settings import Custom
@@ -298,7 +323,8 @@ class FinegramPanel(BasePlugin):
             Divider(),
             Switch(key="compact_input", text="Компактный ввод",
                    default=False, icon="msg_edit",
-                   subtext="Круглые кнопки и поле ввода с отступами (как на скрине)"),
+                   subtext="Круглые кнопки и поле ввода с отступами (как на скрине)",
+                   on_change=self._on_compact_changed),
             Divider(),
             Header(text="Действия"),
             Text(text="Обновить плагин",
