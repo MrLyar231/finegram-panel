@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.3"
+__version__ = "4.0.4"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -158,6 +158,14 @@ class FinegramPanel(BasePlugin):
                     spec = int(args[1])
                     size = spec & 0x3FFFFFFF
                     target = int(AndroidUtilities.dp(48))
+                    try:
+                        view = param.thisObject
+                        params = view.getLayoutParams() if view is not None else None
+                        if params is not None and int(params.height) > target:
+                            params.height = target
+                            view.setLayoutParams(params)
+                    except Exception:
+                        pass
                     if size > target:
                         # AT_MOST = 1 << 30, младшие 30 бит — размер в пикселях
                         args[1] = (1 << 30) | target
@@ -209,8 +217,10 @@ class FinegramPanel(BasePlugin):
             Switch(key="apply_on_start", text="Применять при запуске",
                    default=True, icon="msg_check"),
             Divider(),
-            Switch(key="compact_input", text="Компактный ввод (iOS)",
-                   default=False, icon="msg_edit"),
+            Switch(key="compact_input", text="Компактный ввод",
+                   default=False,
+                   subtext="Уменьшает поле ввода во всех чатах",
+                   icon="msg_edit"),
             Divider(),
             Header(text="Действия"),
             Text(text="Обновить плагин",
