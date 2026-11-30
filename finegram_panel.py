@@ -7,13 +7,13 @@ import os
 from android_utils import run_on_ui_thread
 from base_plugin import BasePlugin, hook_wrapper
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
-from ui.settings import Divider, Header, Selector, Switch, Text
+from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
 __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.4"
+__version__ = "4.0.5"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -31,6 +31,14 @@ ACCENTS = [
 WALLS = [("По умолчанию", None), ("Угольный", "#0B0E14"),
          ("Синий", "#101A2B"), ("Тёплый", "#2A2118")]
 BUBBLES = ["Стандарт", "Контраст", "Пастель"]
+BUBBLE_COLORS = [
+    ("По умолчанию", None),
+    ("Графит", "#1B2230"),
+    ("Индиго", "#243044"),
+    ("Фиолет", "#2E2337"),
+    ("Мята", "#1E3530"),
+    ("Светлый", "#F1F3F5"),
+]
 
 ACCENT_KEYS = (
     "dialogButton", "dialogTextBlue", "dialogTextBlue2", "dialogTextBlue3",
@@ -101,11 +109,14 @@ def argb(value):
     return number - 0x100000000
 
 
-def build_theme(theme_index, accent_index, wall_index, bubble_index):
+def build_theme(theme_index, accent_index, wall_index, bubble_index,
+                in_color_index=0, out_color_index=0):
     theme_index = max(0, min(int(theme_index or 0), 1))
     accent_index = max(0, min(int(accent_index or 0), len(ACCENTS) - 1))
     wall_index = max(0, min(int(wall_index or 0), len(WALLS) - 1))
     bubble_index = max(0, min(int(bubble_index or 0), len(BUBBLES) - 1))
+    in_color_index = max(0, min(int(in_color_index or 0), len(BUBBLE_COLORS) - 1))
+    out_color_index = max(0, min(int(out_color_index or 0), len(BUBBLE_COLORS) - 1))
     is_light = theme_index == 1
 
     values = {}
@@ -126,6 +137,10 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index):
     elif bubble_index == 2:
         overrides["chat_inBubble"] = "#FFF3E0" if is_light else "#241B2B"
         overrides["chat_outBubble"] = "#FFE0B2" if is_light else "#3B2A4D"
+    if BUBBLE_COLORS[in_color_index][1]:
+        overrides["chat_inBubble"] = BUBBLE_COLORS[in_color_index][1]
+    if BUBBLE_COLORS[out_color_index][1]:
+        overrides["chat_outBubble"] = BUBBLE_COLORS[out_color_index][1]
 
     for key, color in overrides.items():
         values[key] = str(argb(color))
@@ -155,84 +170,171 @@ class FinegramPanel(BasePlugin):
                     args = param.args
                     if args is None or len(args) < 2:
                         return
-                    spec = int(args[1])
-                    size = spec & 0x3FFFFFFF
-                    target = int(AndroidUtilities.dp(48))
+                    view = param.thisObject
+                    if view is None:
+                        return
+                    pad = int(AndroidUtilities.dp(8))
                     try:
-                        view = param.thisObject
-                        params = view.getLayoutParams() if view is not None else None
-                        if params is not None and int(params.height) > target:
-                            params.height = target
+                        view.setPadding(pad, int(AndroidUtilities.dp(4)), pad,
+                                        int(AndroidUtilities.dp(4)))
+                    except Exception:
+                        pass
+                    try:
+                        params = view.getLayoutParams()
+                        if params is not None:
+                            params.leftMargin = pad
+                            params.rightMargin = pad
+                            params.topMargin = int(AndroidUtilities.dp(4))
+                            params.bottomMargin = int(AndroidUtilities.dp(4))
                             view.setLayoutParams(params)
                     except Exception:
                         pass
-                    if size > target:
-                        # AT_MOST = 1 << 30, младшие 30 бит — размер в пикселях
-                        args[1] = (1 << 30) | target
                 except Exception:
                     pass
 
             self.hook_method(method, hook_wrapper(before=before), priority=5)
 
-            def after(param):
-                try:
-                    if not self.get_setting("compact_input", False):
-                        return
-                    from org.telegram.messenger import AndroidUtilities
-                    value = int(param.getResult())
-                    limit = int(AndroidUtilities.dp(56))
-                    if value > limit:
-                        param.setResult(limit)
-                except Exception:
-                    pass
 
-            height_method = get_method(
-                "org.telegram.ui.Components.ChatActivityEnterView",
-                "getHeightWithTopView")
-            if height_method is not None:
-                self.hook_method(height_method, hook_wrapper(after=after), priority=5)
         except Exception:
             self.logger.warning("compact input hook skipped")
 
+    def _bubble(self, text, subtext="", on_click=None):
+        from ui.settings import Custom
+
+        def create(context, *args):
+            try:
+                from android.widget import FrameLayout, TextView
+                from android.graphics.drawable import GradientDrawable
+                from org.telegram.messenger import AndroidUtilities
+                from org.telegram.ui.ActionBar import Theme
+
+                pad = AndroidUtilities.dp(12)
+                margin = AndroidUtilities.dp(8)
+                label = TextView(context)
+                label.setText(text if not subtext else text + "\n" + subtext)
+                label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
+                background = GradientDrawable()
+                background.setCornerRadius(AndroidUtilities.dp(14))
+                background.setColor(Theme.getColor(Theme.key_chat_inBubble))
+                label.setBackground(background)
+                label.setPadding(pad, pad, pad, pad)
+                wrapper = FrameLayout(context)
+                params = FrameLayout.LayoutParams(-1, -2)
+                params.setMargins(margin, AndroidUtilities.dp(3), margin, AndroidUtilities.dp(3))
+                wrapper.addView(label, params)
+                return wrapper
+            except Exception:
+                from android.widget import TextView
+                fallback = TextView(context)
+                fallback.setText(text)
+                return fallback
+
+        return Custom(create_view=create, on_click=on_click)
+
+    def _current(self, key, options, default=0):
+        try:
+            index = int(self.get_setting(key, default) or 0)
+        except Exception:
+            index = default
+        if 0 <= index < len(options):
+            return options[index]
+        return str(index)
+
+    def _choose(self, title, labels, key, default=0):
+        def show():
+            try:
+                from ui.alert import AlertDialogBuilder
+                from client_utils import get_last_fragment
+                fragment = get_last_fragment()
+                activity = fragment.getParentActivity() if fragment else None
+                if activity is None:
+                    return
+
+                def pick(dialog, which):
+                    dialog.dismiss()
+                    self.set_setting(key, which, reload_settings=True)
+
+                builder = AlertDialogBuilder(activity)
+                builder.set_title(title)
+                builder.set_items(labels, pick)
+                builder.set_negative_button("Отмена", lambda dlg, which: dlg.dismiss())
+                builder.show()
+            except Exception:
+                self.logger.exception("selector unavailable")
+
+        run_on_ui_thread(show)
+
+    def _toggle(self, title, message, key, default=False):
+        def show():
+            try:
+                from ui.alert import AlertDialogBuilder
+                from client_utils import get_last_fragment
+                fragment = get_last_fragment()
+                activity = fragment.getParentActivity() if fragment else None
+                if activity is None:
+                    return
+
+                def yes(dialog, which):
+                    dialog.dismiss()
+                    self.set_setting(key, not bool(self.get_setting(key, default)))
+
+                builder = AlertDialogBuilder(activity)
+                builder.set_title(title)
+                builder.set_message(message)
+                builder.set_positive_button("Да", yes)
+                builder.set_negative_button("Нет", lambda dlg, which: dlg.dismiss())
+                builder.show()
+            except Exception:
+                self.logger.exception("toggle unavailable")
+
+        run_on_ui_thread(show)
+
     def create_settings(self):
+        accent_names = [a[0] for a in ACCENTS]
+        wall_names = [w[0] for w in WALLS]
+        color_names = [c[0] for c in BUBBLE_COLORS]
+        start_label = "Вкл" if self.get_setting("apply_on_start", True) else "Выкл"
+        compact_label = "Вкл" if self.get_setting("compact_input", False) else "Выкл"
         return [
-            Header(text="Оформление"),
-            Selector(key="theme_index", text="Тема", default=0,
-                     items=THEME_NAMES, icon="msg_settings",
-                     on_change=self._changed),
+            Header(text="Finegram Panel"),
+            self._bubble("Тема", self._current("theme_index", THEME_NAMES),
+                         lambda v: self._choose("Тема", THEME_NAMES, "theme_index")),
             Divider(),
-            Selector(key="accent_index", text="Цвет текста", default=0,
-                     items=[a[0] for a in ACCENTS], icon="msg_list",
-                     on_change=self._changed),
+            self._bubble("Цвет текста", self._current("accent_index", accent_names),
+                         lambda v: self._choose("Цвет текста", accent_names, "accent_index")),
             Divider(),
-            Selector(key="wall_index", text="Фон чата", default=0,
-                     items=[w[0] for w in WALLS], icon="msg_image",
-                     on_change=self._changed),
+            self._bubble("Фон чата", self._current("wall_index", wall_names),
+                         lambda v: self._choose("Фон чата", wall_names, "wall_index")),
             Divider(),
-            Selector(key="bubble_index", text="Пузыри", default=0,
-                     items=BUBBLES, icon="msg_bubble",
-                     on_change=self._changed),
+            Header(text="Пузыри"),
+            self._bubble("Стиль пузырей", self._current("bubble_index", BUBBLES),
+                         lambda v: self._choose("Стиль пузырей", BUBBLES, "bubble_index")),
+            Divider(),
+            self._bubble("Цвет входящих", self._current("in_color_index", color_names),
+                         lambda v: self._choose("Цвет входящих", color_names, "in_color_index")),
+            Divider(),
+            self._bubble("Цвет исходящих", self._current("out_color_index", color_names),
+                         lambda v: self._choose("Цвет исходящих", color_names, "out_color_index")),
             Divider(),
             Header(text="Поведение"),
-            Switch(key="apply_on_start", text="Применять при запуске",
-                   default=True, icon="msg_check"),
+            self._bubble("Применять при запуске", start_label,
+                         lambda v: self._toggle("Применять при запуске",
+                                                "Восстанавливать оформление при старте?",
+                                                "apply_on_start", True)),
             Divider(),
-            Switch(key="compact_input", text="Компактный ввод",
-                   default=False,
-                   subtext="Уменьшает поле ввода во всех чатах",
-                   icon="msg_edit"),
+            self._bubble("Компактный ввод", compact_label,
+                         lambda v: self._toggle("Компактный ввод",
+                                                "Добавить отступы по краям поля ввода?",
+                                                "compact_input", False)),
             Divider(),
             Header(text="Действия"),
-            Text(text="Обновить плагин",
-                 subtext="Ссылка уже встроена — вставлять ничего не нужно",
-                 icon="msg_download", on_click=self._update_click),
+            self._bubble("Обновить плагин", "Ссылка уже встроена",
+                         lambda v: self._update_click()),
             Divider(),
-            Header(text="О плагине"),
-            Text(text="Автор: @MrLyar231", icon="msg_info"),
+            self._bubble("Установить изменение", "Применить с подтверждением",
+                         lambda v: self._apply_click()),
             Divider(),
-            Text(text="Установить изменение",
-                 subtext="Применить выбранные настройки с подтверждением",
-                 icon="msg_check", on_click=self._apply_click),
+            self._bubble("Автор", "@MrLyar231"),
         ]
 
     def _changed(self, index):
@@ -250,6 +352,8 @@ class FinegramPanel(BasePlugin):
                 self.get_setting("accent_index", 0),
                 self.get_setting("wall_index", 0),
                 self.get_setting("bubble_index", 0),
+                self.get_setting("in_color_index", 0),
+                self.get_setting("out_color_index", 0),
             ))
             result = Theme.applyThemeFile(File(path), "Finegram Panel", None, False)
             if result is None:
