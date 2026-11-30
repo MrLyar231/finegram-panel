@@ -5,7 +5,7 @@
 import os
 
 from android_utils import run_on_ui_thread
-from base_plugin import BasePlugin, hook_wrapper
+from base_plugin import BasePlugin
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
 from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.8"
+__version__ = "4.0.9"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -149,51 +149,23 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index,
 
 class FinegramPanel(BasePlugin):
     def on_plugin_load(self):
-        self._install_compact_hook()
+        self._sync_compact()
         if self.get_setting("apply_on_start", True):
             run_on_ui_thread(self._apply_theme, 1200)
 
     def _sync_compact(self):
-        pass
-
-    def _install_compact_hook(self):
         try:
-            from hook_utils import get_method, get_private_field
-
-            method = get_method(
-                "org.telegram.ui.Components.ChatActivityEnterView",
-                "onMeasure", "int", "int")
-            if method is None:
-                return
-
-            def before(param):
-                try:
-                    enabled = bool(self.get_setting("compact_input", False))
-                    view = param.thisObject
-                    if view is None:
-                        return
-                    state = 4 if enabled else 0  # INVISIBLE / VISIBLE
-                    for name in ("emojiButton", "attachLayout"):
-                        try:
-                            child = get_private_field(view, name)
-                            if child is not None:
-                                child.setVisibility(state)
-                        except Exception:
-                            pass
-                    try:
-                        pad = 0 if not enabled else 8
-                        from org.telegram.messenger import AndroidUtilities
-                        if enabled:
-                            pad = AndroidUtilities.dp(8)
-                        view.setPadding(int(pad), 0, int(pad), 0)
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
-
-            self.hook_method(method, hook_wrapper(before=before), priority=5)
+            from com.th3nekit.finegram.core.configs import FinegramChatsConfig
+            enabled = bool(self.get_setting("compact_input", False))
+            config = FinegramChatsConfig.INSTANCE
+            config.setIOSMessageInputField(enabled)
+            try:
+                config.setJoinedInputBubbles(enabled)
+            except Exception:
+                pass
+            self.logger.info("compact input set to %s", enabled)
         except Exception:
-            self.logger.warning("compact hook unavailable")
+            self.logger.exception("cannot set compact input")
 
     def _bubble(self, text, subtext="", on_click=None):
         from ui.settings import Custom
@@ -326,7 +298,7 @@ class FinegramPanel(BasePlugin):
             Divider(),
             Switch(key="compact_input", text="Компактный ввод",
                    default=False, icon="msg_edit",
-                   subtext="Пустые отступы по краям поля ввода"),
+                   subtext="Круглые кнопки и поле ввода с отступами (как на скрине)"),
             Divider(),
             Header(text="Действия"),
             Text(text="Обновить плагин",
