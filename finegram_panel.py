@@ -14,19 +14,19 @@ from file_utils import ensure_dir_exists, get_cache_dir, write_file, write_file_
 from hook_utils import get_method
 from ui.alert import AlertDialogBuilder
 from ui.bulletin import BulletinHelper
-from ui.settings import Header, Input, Selector, Switch, Text
+from ui.settings import Header, Selector, Switch, Text
 
 __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фоны, пузыри и авто-ночь"
 __author__ = "OpenCode"
-__version__ = "3.1.0"
+__version__ = "3.2.0"
 __icon__ = "exteraPlugins/1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.4.3"
 
 # Ссылка на свежую версию этого плагина (.py). Можно заменить в настройках.
-UPDATE_URL = ""
+UPDATE_URL = "https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py"
 
 THEMES = {
 "amoled": r"""actionBarDefaultTitle=-1
@@ -1964,8 +1964,7 @@ class FinegramPanelPlugin(BasePlugin):
             "Авто ночь: " + auto,
             "Сбросить оформление",
             "О плагине",
-            ("Обновить плагин" if UPDATE_URL or self.get_setting("update_url", "")
-             else "Обновить плагин (укажи ссылку)"),
+            "Обновить плагин",
             "Компактный ввод (iOS): " + ("вкл" if self.get_setting("compact_input", False) else "выкл"),
         ]
         builder = AlertDialogBuilder(activity)
@@ -2039,7 +2038,7 @@ class FinegramPanelPlugin(BasePlugin):
         if activity is None:
             return
         builder = AlertDialogBuilder(activity)
-        builder.set_title("Finegram Panel 3.1")
+        builder.set_title("Finegram Panel 3.2")
         builder.set_message(
             "4 темы, 5 акцентов, 4 фона и 3 стиля пузырей. "
             "Открой это меню из главного меню или ящика приложений."
@@ -2048,18 +2047,9 @@ class FinegramPanelPlugin(BasePlugin):
         builder.show()
 
     def _on_update_click(self, *args):
-        url = self.get_setting("update_url", "") or UPDATE_URL
+        url = UPDATE_URL
         if not url:
-            activity = self._get_activity()
-            if activity is not None:
-                builder = AlertDialogBuilder(activity)
-                builder.set_title("Обновление плагина")
-                builder.set_message(
-                    "Укажи ссылку на .py файл плагина в настройках "
-                    "(поле «Ссылка на обновление»), затем нажми «Обновить плагин» ещё раз."
-                )
-                builder.set_positive_button("OK", lambda dlg, which: dlg.dismiss())
-                builder.show()
+            self._notify("В этой сборке не задан адрес обновления")
             return
         self._notify("Проверяю обновление…")
         run_on_queue(lambda: self._download_and_install(url))
@@ -2140,15 +2130,9 @@ class FinegramPanelPlugin(BasePlugin):
                 subtext="Уменьшает высоту поля ввода только при включённом iOS-стиле ввода",
                 icon="msg_edit",
             ),
-            Input(
-                key="update_url", text="Ссылка на обновление",
-                default=UPDATE_URL,
-                subtext="Прямая ссылка на .py файл плагина для обновления из меню",
-                icon="msg_link",
-            ),
             Text(
-                text="Обновить плагин из меню",
-                subtext="Проверить версию и установить новую без установки файла",
+                text="Обновить плагин",
+                subtext="Проверить версию на GitHub и установить новую — ссылка уже встроена",
                 icon="msg_download",
                 on_click=self._on_update_click,
             ),
