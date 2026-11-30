@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.9"
+__version__ = "4.2.0"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -219,8 +219,8 @@ class FinegramPanel(BasePlugin):
                     from org.telegram.messenger import AndroidUtilities
                     from org.telegram.ui.ActionBar import Theme
 
-                    margin = AndroidUtilities.dp(4)
-                    radius = AndroidUtilities.dp(12)
+                    margin = AndroidUtilities.dp(6)
+                    radius = AndroidUtilities.dp(20)
                     try:
                         self._view_background[key] = view.getBackground()
                         view.setBackgroundColor(Color.TRANSPARENT)
@@ -241,7 +241,7 @@ class FinegramPanel(BasePlugin):
                             background.setCornerRadius(radius)
                             background.setColor(color)
                             try:
-                                background.setAlpha(120)
+                                background.setAlpha(150)
                             except Exception:
                                 pass
                             child.setBackground(background)
