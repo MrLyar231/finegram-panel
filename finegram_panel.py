@@ -20,13 +20,17 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фоны, пузыри и авто-ночь"
 __author__ = "OpenCode"
-__version__ = "3.2.0"
+__version__ = "3.2.1"
 __icon__ = "exteraPlugins/1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.4.3"
 
-# Ссылка на свежую версию этого плагина (.py). Можно заменить в настройках.
-UPDATE_URL = "https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py"
+# Источники обновления — пробуются по очереди, пока один не сработает.
+UPDATE_URLS = (
+    "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py",
+    "https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py",
+    "https://ghproxy.net/https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py",
+)
 
 THEMES = {
 "amoled": r"""actionBarDefaultTitle=-1
@@ -2047,25 +2051,35 @@ class FinegramPanelPlugin(BasePlugin):
         builder.show()
 
     def _on_update_click(self, *args):
-        url = UPDATE_URL
-        if not url:
-            self._notify("В этой сборке не задан адрес обновления")
-            return
         self._notify("Проверяю обновление…")
-        run_on_queue(lambda: self._download_and_install(url))
+        run_on_queue(self._download_and_install)
 
-    def _download_and_install(self, url):
+    def _download_and_install(self):
+        errors = []
+        data = None
+        for url in UPDATE_URLS:
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": "FinegramPanel/3.2"})
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    candidate = response.read()
+                if len(candidate) > 2 * 1024 * 1024:
+                    raise ValueError("слишком большой файл")
+                source = candidate.decode("utf-8", "replace")
+                if "__id__" not in source or "finegram_panel" not in source:
+                    raise ValueError("это не плагин Finegram Panel")
+                data = candidate
+                break
+            except Exception as error:
+                errors.append(str(error))
+                self.logger.warning("Update source failed: %s — %s", url, error)
+
+        if data is None:
+            message = "Не удалось скачать: " + "; ".join(errors[:2])
+            run_on_ui_thread(lambda: self._notify(message))
+            return
+
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "FinegramPanel/3.0"})
-            with urllib.request.urlopen(request, timeout=25) as response:
-                data = response.read()
-            if len(data) > 2 * 1024 * 1024:
-                raise ValueError("слишком большой файл")
-
             source = data.decode("utf-8", "replace")
-            if "__id__" not in source or "finegram_panel" not in source:
-                raise ValueError("это не плагин Finegram Panel")
-
             remote_version = "unknown"
             for line in source.splitlines():
                 if line.startswith("__version__") and "=" in line:

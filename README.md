@@ -1,6 +1,11 @@
-# Finegram Panel 3.2 — панель оформления с меню
+# Finegram Panel 3.2.1 — панель оформления с меню
 
 Публичный репозиторий: https://github.com/MrLyar231/finegram-panel
+
+**Скачать плагин:** https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py
+
+Если ссылка выше недоступна, файл есть и в репозитории:
+https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py
 
 ## Возможности
 - **Своё меню**: пункты «Открыть меню оформления» в главном меню и в ящике; внутри — темы,
@@ -10,10 +15,9 @@
 - **Авто смена дня/ночи** (светлая 7:00–19:00, тёмная ночью).
 - **Компактная панель ввода (iOS)**: хук уменьшает высоту поля до ~52dp только при включённом
   iOS-стиле ввода; при ошибке хук молча откатывается.
-- **Обновление одной кнопкой**: встроенная ссылка на
-  `https://raw.githubusercontent.com/MrLyar231/finegram-panel/main/finegram_panel.py`.
-  Пункт «Обновить плагин» сам скачивает файл, сверяет `__version__` и через
-  `FGPluginsController.INSTANCE.install(File)` ставит новую версию. Никаких ссылок вручную.
+- **Обновление одной кнопкой**: плагин пробует несколько источников по очереди
+  (релиз GitHub → raw-файл → зеркало), скачивает файл, сверяет `__version__` и через
+  `FGPluginsController.INSTANCE.install(File)` ставит новую версию. Ссылки вручную не нужны.
 
 ## Установка
 1. Скачай `finegram_panel.py` из репозитория.
