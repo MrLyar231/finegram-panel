@@ -7,13 +7,13 @@ import os
 from android_utils import run_on_ui_thread
 from base_plugin import BasePlugin, MenuItemData, MenuItemType, hook_wrapper
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
-from ui.settings import Header, Selector, Switch, Text
+from ui.settings import Divider, Header, Selector, Switch, Text
 
 __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.1"
+__version__ = "4.0.2"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -206,31 +206,40 @@ class FinegramPanel(BasePlugin):
 
     def create_settings(self):
         return [
-            Header(text="Finegram Panel 4.0.1"),
+            Header(text="Оформление"),
             Selector(key="theme_index", text="Тема", default=0,
                      items=THEME_NAMES, icon="msg_settings",
                      on_change=self._changed),
+            Divider(),
             Selector(key="accent_index", text="Цвет текста", default=0,
                      items=[a[0] for a in ACCENTS], icon="msg_list",
                      on_change=self._changed),
+            Divider(),
             Selector(key="wall_index", text="Фон чата", default=0,
                      items=[w[0] for w in WALLS], icon="msg_image",
                      on_change=self._changed),
+            Divider(),
             Selector(key="bubble_index", text="Пузыри", default=0,
                      items=BUBBLES, icon="msg_bubble",
                      on_change=self._changed),
+            Divider(),
+            Header(text="Поведение"),
             Switch(key="apply_on_start", text="Применять при запуске",
                    default=True, icon="msg_check"),
+            Divider(),
             Switch(key="compact_input", text="Компактный ввод (iOS)",
-                   default=False,
-                   subtext="Только при включённом iOS-стиле ввода",
-                   icon="msg_edit"),
+                   default=False, icon="msg_edit"),
+            Divider(),
+            Header(text="Меню"),
             Text(text="Открыть меню оформления",
                  subtext="Также доступно в главном меню",
                  icon="msg_settings", on_click=self._open_menu),
+            Divider(),
             Text(text="Обновить плагин",
                  subtext="Ссылка уже встроена — вставлять ничего не нужно",
                  icon="msg_download", on_click=self._update_click),
+            Divider(),
+            Header(text="О плагине"),
             Text(text="Автор: @MrLyar231", icon="msg_info"),
         ]
 
