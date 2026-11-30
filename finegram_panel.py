@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.0"
+__version__ = "4.0.1"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -50,21 +50,49 @@ DARK = {
     "actionBarDefault": "#0E1117", "actionBarDefaultTitle": "#FFFFFF",
     "actionBarDefaultSubtitle": "#9AA7B4", "actionBarDefaultIcon": "#FFFFFF",
     "windowBackgroundWhite": "#0B0E14", "windowBackgroundGray": "#0B0E14",
-    "dialogBackground": "#121722", "windowBackgroundWhiteBlackText": "#FFFFFF",
-    "windowBackgroundWhiteGrayText": "#9AA7B4", "chats_menuBackground": "#0E1117",
-    "chats_menuItemText": "#E6EDF3", "chat_messagePanelBackground": "#0E1117",
-    "chat_messagePanelText": "#FFFFFF", "chat_messageTextIn": "#E6EDF3",
-    "chat_messageTextOut": "#E6EDF3", "graySection": "#0F141D",
+    "dialogBackground": "#121722", "dialogBackgroundGray": "#121722",
+    "windowBackgroundWhiteBlackText": "#FFFFFF", "windowBackgroundWhiteGrayText": "#9AA7B4",
+    "windowBackgroundWhiteGrayText2": "#9AA7B4", "windowBackgroundWhiteHintText": "#8B98A8",
+    "chats_menuBackground": "#0E1117", "chats_menuItemText": "#E6EDF3",
+    "chats_menuItemIcon": "#9AA7B4", "chats_menuPhone": "#8B98A8",
+    "chats_name": "#E6EDF3", "chats_nameArchived": "#9AA7B4",
+    "chats_nameMessage": "#9AA7B4", "chats_message": "#9AA7B4",
+    "chats_date": "#8B98A8", "chats_sentClock": "#8B98A8",
+    "chats_unreadCounter": "#2C6FB5", "chats_unreadCounterMuted": "#5A6673",
+    "chats_pinnedIcon": "#8B98A8", "dialogTextBlack": "#E6EDF3",
+    "dialogTextGray": "#9AA7B4", "dialogTextGray2": "#9AA7B4",
+    "dialogTextGray3": "#9AA7B4", "dialogTextGray4": "#9AA7B4",
+    "dialogTextHint": "#8B98A8", "groupcreate_hintText": "#8B98A8",
+    "chat_messagePanelBackground": "#0E1117", "chat_messagePanelText": "#FFFFFF",
+    "chat_messagePanelHint": "#8B98A8", "chat_messagePanelIcons": "#9AA7B4",
+    "chat_messageTextIn": "#E6EDF3", "chat_messageTextOut": "#E6EDF3",
+    "chat_inTimeText": "#8B98A8", "chat_outTimeText": "#8B98A8",
+    "graySection": "#0F141D", "key_graySectionText": "#9AA7B4",
     "divider": "#1B2230", "listSelector": "#1E2836",
 }
 LIGHT = {
     "actionBarDefault": "#FFFFFF", "actionBarDefaultTitle": "#1A1A1A",
-    "windowBackgroundWhite": "#FFFFFF", "dialogBackground": "#FFFFFF",
-    "windowBackgroundWhiteBlackText": "#1A1A1A", "chats_menuBackground": "#FFFFFF",
-    "chats_menuItemText": "#202124", "chat_messagePanelBackground": "#FFFFFF",
-    "chat_messagePanelText": "#1A1A1A", "chat_messageTextIn": "#202124",
-    "chat_messageTextOut": "#202124", "graySection": "#F5F5F5",
-    "divider": "#E0E0E0",
+    "actionBarDefaultSubtitle": "#5F6368", "actionBarDefaultIcon": "#5F6368",
+    "windowBackgroundWhite": "#FFFFFF", "windowBackgroundGray": "#F5F5F5",
+    "dialogBackground": "#FFFFFF", "dialogBackgroundGray": "#FFFFFF",
+    "windowBackgroundWhiteBlackText": "#1A1A1A", "windowBackgroundWhiteGrayText": "#5F6368",
+    "windowBackgroundWhiteGrayText2": "#5F6368", "windowBackgroundWhiteHintText": "#8A8F98",
+    "chats_menuBackground": "#FFFFFF", "chats_menuItemText": "#202124",
+    "chats_menuItemIcon": "#5F6368", "chats_menuPhone": "#7A7F88",
+    "chats_name": "#202124", "chats_nameArchived": "#70757D",
+    "chats_nameMessage": "#5F6368", "chats_message": "#5F6368",
+    "chats_date": "#7A7F88", "chats_sentClock": "#7A7F88",
+    "chats_unreadCounter": "#4FA3FF", "chats_unreadCounterMuted": "#A8ADB5",
+    "chats_pinnedIcon": "#7A7F88", "dialogTextBlack": "#202124",
+    "dialogTextGray": "#5F6368", "dialogTextGray2": "#5F6368",
+    "dialogTextGray3": "#5F6368", "dialogTextGray4": "#5F6368",
+    "dialogTextHint": "#8A8F98", "groupcreate_hintText": "#8A8F98",
+    "chat_messagePanelBackground": "#FFFFFF", "chat_messagePanelText": "#1A1A1A",
+    "chat_messagePanelHint": "#8A8F98", "chat_messagePanelIcons": "#5F6368",
+    "chat_messageTextIn": "#202124", "chat_messageTextOut": "#202124",
+    "chat_inTimeText": "#7A7F88", "chat_outTimeText": "#7A7F88",
+    "graySection": "#F5F5F5", "key_graySectionText": "#5F6368",
+    "divider": "#E0E0E0", "listSelector": "#E8EAED",
 }
 
 
@@ -141,32 +169,48 @@ class FinegramPanel(BasePlugin):
                 try:
                     if not self.get_setting("compact_input", False):
                         return
-                    from android.view import View
-                    from com.th3nekit.finegram.core.configs import FinegramChatsConfig
                     from org.telegram.messenger import AndroidUtilities
-                    if not FinegramChatsConfig.INSTANCE.getIOSMessageInputField():
-                        return
                     args = param.args
                     if args is None or len(args) < 2:
                         return
-                    size = View.MeasureSpec.getSize(args[1])
-                    target = AndroidUtilities.dp(52)
-                    if size > target * 2:
-                        args[1] = View.MeasureSpec.makeMeasureSpec(target, View.MeasureSpec.AT_MOST)
+                    spec = int(args[1])
+                    size = spec & 0x3FFFFFFF
+                    target = int(AndroidUtilities.dp(48))
+                    if size > target:
+                        # AT_MOST = 1 << 30, младшие 30 бит — размер в пикселях
+                        args[1] = (1 << 30) | target
                 except Exception:
                     pass
 
             self.hook_method(method, hook_wrapper(before=before), priority=5)
+
+            def after(param):
+                try:
+                    if not self.get_setting("compact_input", False):
+                        return
+                    from org.telegram.messenger import AndroidUtilities
+                    value = int(param.getResult())
+                    limit = int(AndroidUtilities.dp(56))
+                    if value > limit:
+                        param.setResult(limit)
+                except Exception:
+                    pass
+
+            height_method = get_method(
+                "org.telegram.ui.Components.ChatActivityEnterView",
+                "getHeightWithTopView")
+            if height_method is not None:
+                self.hook_method(height_method, hook_wrapper(after=after), priority=5)
         except Exception:
             self.logger.warning("compact input hook skipped")
 
     def create_settings(self):
         return [
-            Header(text="Finegram Panel 4.0"),
+            Header(text="Finegram Panel 4.0.1"),
             Selector(key="theme_index", text="Тема", default=0,
                      items=THEME_NAMES, icon="msg_settings",
                      on_change=self._changed),
-            Selector(key="accent_index", text="Акцент", default=0,
+            Selector(key="accent_index", text="Цвет текста", default=0,
                      items=[a[0] for a in ACCENTS], icon="msg_list",
                      on_change=self._changed),
             Selector(key="wall_index", text="Фон чата", default=0,
@@ -230,7 +274,7 @@ class FinegramPanel(BasePlugin):
             accent = ACCENTS[max(0, min(int(self.get_setting("accent_index", 0) or 0), 4))][0]
             items = [
                 "Тема: " + theme,
-                "Акцент: " + accent,
+                "Цвет текста: " + accent,
                 "Применить сейчас",
                 "Обновить плагин",
             ]
@@ -250,7 +294,7 @@ class FinegramPanel(BasePlugin):
         if which == 0:
             self._submenu("Тема", THEME_NAMES, "theme_index")
         elif which == 1:
-            self._submenu("Акцент", [a[0] for a in ACCENTS], "accent_index")
+            self._submenu("Цвет текста", [a[0] for a in ACCENTS], "accent_index")
         elif which == 2:
             self._apply_theme()
         elif which == 3:
