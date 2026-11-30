@@ -1,0 +1,2218 @@
+# Finegram Panel — большая панель оформления
+# Один файл,совместим с Finegram / exteraGram Python SDK 1.4.4.3+
+
+import os
+import time
+from typing import Any, List
+
+import urllib.request
+
+from android_utils import run_on_ui_thread
+from base_plugin import AppEvent, BasePlugin, MenuItemData, MenuItemType, MethodHook
+from client_utils import get_last_fragment, run_on_queue
+from file_utils import ensure_dir_exists, get_cache_dir, write_file, write_file_bytes
+from hook_utils import get_method
+from ui.alert import AlertDialogBuilder
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Input, Selector, Switch, Text
+
+__id__ = "finegram_panel"
+__name__ = "Finegram Panel"
+__description__ = "Панель оформления: темы, акценты, фоны, пузыри и авто-ночь"
+__author__ = "OpenCode"
+__version__ = "3.1.0"
+__icon__ = "exteraPlugins/1"
+__app_version__ = ">=12.5.1"
+__sdk_version__ = ">=1.4.4.3"
+
+# Ссылка на свежую версию этого плагина (.py). Можно заменить в настройках.
+UPDATE_URL = ""
+
+THEMES = {
+"amoled": r"""actionBarDefaultTitle=-1
+actionBarDefaultIcon=-1
+profile_title=-1
+actionBarDefaultArchived=-14474458
+avatar_actionBarIconBlue=-1
+actionBarDefaultSearch=-1
+actionBarDefaultArchivedIcon=-1
+actionBarDefaultArchivedTitle=-1
+actionBarDefaultArchivedSearch=-1
+chat_unreadMessagesStartText=-620756993
+chat_inFileBackgroundSelected=-12757128
+windowBackgroundChecked=-13666645
+radioBackgroundChecked=-12015889
+dialogTextBlue=-10177041
+chat_inTextSelectionHighlight=1515107571
+chat_inSentClockSelected=-7490861
+avatar_backgroundActionBarGreen=-14602949
+chat_goDownButtonCounterBackground=-11425042
+actionBarActionModeDefault=-16777216
+actionBarActionModeDefaultTop=-16777216
+statisticChartHintLine=452984831
+chats_menuPhone=-1815557944
+chat_outViews=-7357217
+statisticChartLine_red=-832444
+chat_secretTimerBackground=-1239540194
+avatar_actionBarSelectorCyan=-12758164
+chat_outViaBotNameText=-5448193
+chat_botKeyboardButtonText=-1
+profile_actionPressedBackground=-8994579
+key_chat_messagePanelVoiceLock=-1
+chat_secretChatStatusText=1862270975
+switchTrack=-10461088
+chat_messagePanelVoicePressed=-1
+chat_inPreviewInstantSelectedText=-5648402
+chat_attachAudioBackground=-626837
+location_sendLocationBackground=-9919529
+actionBarDefaultSubmenuBackground=-16777216
+switchTrackBlueThumb=-14803424
+avatar_nameInMessageViolet=-6643205
+emptyListPlaceholder=-8553091
+chat_inAudioSelectedProgress=-1
+chats_nameMessage=-1315861
+chat_messagePanelShadow=2030043136
+chat_inMediaIcon=-1
+actionBarDefaultArchived=-16777216
+avatar_subtitleInProfileViolet=-7628894
+chat_messagePanelCancelInlineBot=1694498815
+dialogSearchBackground=-13816531
+chat_outAudioSeekbarFill=-1
+actionBarWhiteSelector=285212671
+chat_botKeyboardButtonBackgroundPressed=-11974325
+player_time=-8553091
+chat_outFileProgressSelected=-1
+chat_outTimeSelectedText=-7023626
+chat_inFileProgressSelected=-1
+changephoneinfo_image=-11184811
+chat_inAudioPerfomerText=-8749955
+statisticChartBackZoomColor=-12145938
+player_button=-1
+key_sheet_other=1140850687
+statisticChartLine_lightblue=-12814100
+chat_inContactNameText=-8796932
+chats_menuPhoneCats=-8224126
+chat_outPreviewLine=-6631937
+dialogScrollGlow=-657931
+chat_messagePanelHint=1694498815
+windowBackgroundGray=-16777216
+chat_inViaBotNameText=-8796932
+chat_outVoiceSeekbar=-10245406
+player_actionBarTitle=-1
+dialogGrayLine=-12040120
+chat_outFileIcon=-12689015
+chats_nameMessage_threeLines=-1315861
+chat_adminText=-8552575
+chat_inFileProgress=-1
+dialogIcon=-7566196
+chat_emojiPanelEmptyText=-8553090
+chat_emojiPanelBackspace=-9539985
+chat_replyPanelClose=1694498815
+chat_inContactPhoneSelectedText=-7490861
+dialogSearchText=-1
+actionBarTabUnactiveText=-7434609
+chat_outAudioTitleText=-1
+statisticChartActivePickerChart=-665229191
+chat_emojiPanelBackground=-16777216
+chats_unreadCounter=-13000973
+groupcreate_hintText=-8553091
+chat_inReplyMediaMessageSelectedText=-7490861
+avatar_actionBarSelectorOrange=-12758164
+dialogCheckboxSquareUnchecked=-10855846
+chat_inMediaIconSelected=-1
+chat_inBubble=-16777216
+chat_outSentCheckRead=-506859265
+chat_emojiPanelStickerPackSelector=181267199
+chat_unreadMessagesStartArrowIcon=-9605777
+avatar_backgroundActionBarOrange=-14602949
+windowBackgroundWhiteBlackText=-1
+avatar_backgroundActionBarBlue=-16777216
+dialogTextLink=-10177041
+chat_recordTime=2030043135
+chat_status=-9126407
+windowBackgroundWhiteBlueHeader=-9652488
+files_folderIconBackground=-10637333
+chat_messagePanelVoiceBackground=-12284980
+passport_authorizeBackgroundSelected=-11627561
+switchTrackBlueChecked=-8924673
+sharedMedia_linkPlaceholderText=-9474192
+player_seekBarBackground=1196577362
+dialogShadowLine=335544320
+groupcreate_onlineText=-10177041
+profile_status=-9846276
+divider=-16777216
+chat_topPanelLine=-10771485
+chat_inReplyMessageText=-1
+dialogInputField=-8553091
+windowBackgroundWhiteInputFieldActivated=-9522449
+chat_attachGalleryBackground=-11692299
+chat_outInstantSelected=-1
+actionBarDefaultSubmenuSeparator=-14803425
+chat_outSentCheck=-506859265
+key_graySectionText=-8158332
+player_placeholder=-10197916
+chat_outFileSelectedIcon=-13925429
+picker_disabledButton=-11047552
+groupcreate_spanBackground=-13816531
+dialogButton=-10177041
+contextProgressInner1=1526726655
+chat_inLoaderPhotoIconSelected=-1
+actionBarDefaultSubtitle=1945301746
+chat_inContactPhoneText=-8486783
+chat_inlineResultIcon=-8796932
+chat_outBubbleGradientSelectedOverlay=352321535
+chats_draft=-637778102
+dialogLineProgress=-11032346
+listSelector=771751936
+chat_outPreviewInstantText=-1
+chat_inMenuSelected=-1517440301
+avatar_backgroundOrange=-869276
+avatar_background2Orange=-1734333
+avatar_actionBarSelectorGreen=-12758164
+chat_outLocationIcon=-1
+chat_inLoaderSelected=-11297295
+location_liveLocationProgress=-9919529
+dialogTextRed=-1152913
+chat_inBubbleShadow=838860800
+chat_outAudioProgress=-1
+dialogProgressCircle=-10177041
+stickers_menu=-10724260
+avatar_subtitleInProfilePink=-7628894
+player_progress=-11292689
+chat_inReplyLine=-8796932
+chat_inAudioPerfomerSelectedText=-7490861
+dialogBackground=-16777216
+dialogLineProgressBackground=-12303292
+chat_inReplyNameText=-8796932
+chat_outAudioPerfomerSelectedText=-7023626
+actionBarActionModeDefaultIcon=-1
+windowBackgroundWhiteRedText4=-3187617
+chat_goDownButtonIcon=-1
+windowBackgroundWhiteRedText5=-1152913
+statisticChartLine_lightgreen=-7352519
+chats_onlineCircle=-13130503
+chat_outAudioSelectedProgress=-1
+chat_messageTextOut=-328966
+chat_inInstant=-8796932
+groupcreate_cursor=-10177041
+avatar_backgroundSaved=-11558424
+avatar_background2Saved=-15038233
+returnToCallBackground=-10639897
+checkboxSquareUnchecked=-11245959
+dialogCheckboxSquareDisabled=-12040120
+player_actionBar=-14671840
+chat_fieldOverlayText=-10177041
+chat_messagePanelVoiceDuration=-1
+chat_messagePanelSend=-11752972
+chats_sentReadCheck=-12145165
+switchThumb=-12034697
+windowBackgroundWhiteRedText2=-955034
+passport_authorizeBackground=-12352582
+chats_nameIcon=-1250068
+chat_inSentClock=-11050909
+key_chats_menuTopShadow=789516
+avatar_nameInMessageRed=-21124
+chat_outLoaderPhoto=-12623479
+chat_botSwitchToInlineText=-8796932
+dialogTextRed2=-1152913
+chats_nameMessageArchived=-8553091
+avatar_nameInMessageOrange=-13984
+chats_pinnedIcon=-10197916
+chat_attachActiveTab=-9781249
+chat_replyPanelLine=838860800
+avatar_subtitleInProfileOrange=-7628894
+chat_outSentCheckSelected=-5841921
+dialogSearchHint=-8421505
+chat_inVenueInfoSelectedText=-7490861
+dialogTextBlue2=-10177041
+actionBarDefaultArchivedSelector=-12698049
+avatar_backgroundGroupCreateSpanBlue=-12829636
+dialogTextBlue3=-10177041
+switchTrackBlueThumbChecked=-13794621
+dialogTextBlue4=-10177041
+chat_attachUnactiveTab=-9596506
+windowBackgroundWhiteGreenText=-10371737
+actionBarTabActiveText=-10698241
+chat_emojiPanelIcon=-9539985
+chat_topPanelMessage=1694498815
+statisticChartLine_golden=-2184161
+statisticChartSignatureAlpha=-1946157057
+chat_emojiSearchIcon=-9211020
+chat_emojiPanelTrendingDescription=-8553090
+calls_callReceivedGreenIcon=-12001930
+chats_pinnedOverlay=201326591
+windowBackgroundWhiteInputField=-11513776
+avatar_backgroundRed=-2326437
+avatar_background2Red=-2863816
+statisticChartLine_green=-12729793
+chat_emojiPanelIconSelector=-10177041
+chat_emojiPanelBadgeBackground=-11291403
+chat_inForwardedNameText=-8930052
+chats_actionBackground=-10575653
+avatar_nameInMessageGreen=-7018619
+chat_outContactNameText=-1
+chat_TextSelectionCursor=-11028499
+chat_inSiteNameText=-8796932
+chat_linkSelectBackground=1516415459
+chats_archivePullDownBackground=-14145496
+windowBackgroundWhiteBlueText=-10177041
+avatar_nameInMessageCyan=-10623523
+chat_inLocationBackground=-12829636
+statisticChartHighlightColor=-2030043137
+radioBackground=-10461088
+profile_tabText=2030043135
+contextProgressOuter1=-11555592
+chat_inFileIcon=-14145496
+avatar_backgroundActionBarPink=-14602949
+dialogTextGray3=-8553091
+dialogTextGray2=-8553091
+dialogTextGray4=-8553091
+chat_searchPanelIcons=1694498815
+windowBackgroundWhiteLinkText=-11032608
+chat_inAudioSeekbarSelected=-9203285
+chat_emojiPanelStickerPackSelectorLine=-10177041
+chat_outVenueInfoText=-7023626
+chat_outContactPhoneText=-7023626
+chat_inAudioTitleText=-8796932
+chat_messageLinkIn=-8796932
+chats_menuBackground=-16777216
+windowBackgroundCheckText=-1
+chat_serviceBackground=-1774766281
+chats_secretIcon=-9316522
+chat_inFileBackground=-13882324
+chat_inBubbleSelected=-13546911
+chat_mediaMenu=-1
+chat_outViewsSelected=-4268038
+chat_outInstant=-1
+chat_emojiPanelShadowLine=-1610612736
+actionBarDefaultSearchPlaceholder=-2097152001
+profile_tabSelector=268435455
+actionBarActionModeDefaultSelector=520093695
+chat_outForwardedNameText=-5448193
+dialogRoundCheckBox=-10177041
+chat_emojiPanelTrendingTitle=-1
+actionBarTabLine=-12339201
+switchThumbChecked=-10376479
+chat_stickersHintPanel=-14606046
+chat_outSiteNameText=-1
+windowBackgroundWhite=-16777216
+chat_outUpCall=-1
+groupcreate_offlineText=-8549479
+chat_inVoiceSeekbarSelected=-9203285
+dialogTextGray=-8553091
+chat_messageLinkOut=-5316609
+chats_nameArchived=-5592406
+avatar_backgroundArchived=-12829636
+picker_badge=-11097097
+chat_outFileInfoSelectedText=-4268038
+chats_tabletSelectedOverlay=268435455
+chat_outAudioDurationSelectedText=-7023626
+avatar_backgroundArchivedHidden=-12279320
+chat_attachCameraIcon1=-32171
+undo_background=-181917656
+premiumGradientBackground3=-16777216
+premiumGradientBackground4=-16777216
+premiumGradientBackground1=-16578545
+avatar_actionBarSelectorPink=-12758164
+premiumGradientBackground2=-16645625
+premiumStarGradient1=-2342678
+premiumStarGradient2=-9992961
+dialogTextHint=-8553091
+statisticChartLine_orange=-1457126
+chat_topPanelTitle=-10440716
+chat_inAudioCacheSeekbar=-10461088
+chat_outContactIcon=-1
+chat_inFileInfoText=-9013641
+avatar_subtitleInProfileBlue=2029911551
+key_chat_messagePanelVoiceLockShadow=0
+chat_inPreviewLine=-8796932
+profile_creatorIcon=-10177041
+profile_actionBackground=-11560229
+avatar_subtitleInProfileGreen=-7628894
+chats_sentCheck=-12145165
+statisticChartInactivePickerChart=-667862461
+chats_unreadCounterMuted=-12237499
+chat_outVoiceSeekbarFill=-1
+chat_outReplyLine=-8466689
+chat_messagePanelIcons=1694498815
+chat_inReplyMediaMessageText=-8421247
+inappPlayerTitle=1862270975
+chat_emojiPanelIconSelected=-10177041
+progressCircle=-10177027
+chat_inContactBackground=-11494936
+chat_botKeyboardButtonBackground=-13882322
+chats_menuItemIcon=-8224126
+chat_outVenueInfoSelectedText=-7023626
+wallpaperFileOffset=-1
+chat_outBubbleShadow=838860800
+chat_outVenueNameText=-3019777
+checkboxSquareBackground=-10177051
+chat_mediaSentClock=-1291845633
+files_folderIcon=-1
+chat_outTextSelectionHighlight=2122236141
+chats_menuCloudBackgroundCats=-11232035
+switchTrackBlue=-9934742
+chat_topPanelClose=1694498815
+profile_adminIcon=-8549479
+chats_verifiedBackground=-12145929
+chat_inTimeSelectedText=-7490861
+chat_outFileBackgroundSelected=520093695
+chat_outVoiceSeekbarSelected=-9263908
+windowBackgroundWhiteGrayIcon=-8553091
+avatar_backgroundActionBarViolet=-14602949
+profile_verifiedCheck=-1
+listSelectorSDK21=234881023
+key_chat_messagePanelVoiceLockBackground=-14606046
+chat_outFileNameText=-1
+picker_enabledButton=-9781249
+inappPlayerBackground=-16777216
+avatar_nameInMessagePink=-624741
+windowBackgroundWhiteGrayText=1862270975
+statisticChartSignature=-1214008894
+actionBarDefaultSubmenuItemIcon=2029911551
+avatar_actionBarSelectorViolet=-12758164
+chat_attachPollBackground=-2183099
+avatar_nameInMessageBlue=-8796932
+dialogTextBlack=-592138
+actionBarDefault=-16777216
+location_placeLocationBackground=-9919529
+profile_actionIcon=-1
+windowBackgroundUnchecked=-14803424
+actionBarDefaultSelector=385875967
+chats_menuTopShadow=-1541595875
+chat_outAudioPerfomerText=-7023626
+sharedMedia_startStopLoadIcon=-10177041
+chat_serviceBackgroundSelected=1503372718
+inappPlayerPlayPause=-10177041
+chat_inVenueInfoText=-9013641
+checkboxSquareDisabled=1682199394
+chat_replyPanelIcons=-11100695
+fastScrollInactive=-12500671
+chat_outSentClockSelected=-4268038
+featuredStickers_addedIcon=-11754001
+chat_goDownButtonCounter=-1
+switchTrackBlueSelectorChecked=848091135
+chat_outFileBackground=520093695
+chats_name=-921103
+premiumStartSmallStarsColor=-8290049
+switchTrackBlueSelector=431611386
+dialogBadgeBackground=-10177041
+chat_outBubbleSelected=-11829841
+avatar_backgroundInProfileBlue=-11232035
+chat_inFileNameText=-1
+statisticChartLine_blue=-11362305
+inappPlayerPerformer=-1
+chat_inInstantSelected=-5648402
+chat_outFileInfoText=-7357217
+chat_inLocationIcon=-1
+groupcreate_checkboxCheck=-1
+chat_outContactPhoneSelectedText=-7023626
+chat_unreadMessagesStartBackground=-14606046
+chat_inLoaderPhoto=-13882324
+statisticChartCheckboxInactive=-6579301
+chat_inFileInfoSelectedText=-7490861
+chat_wallpaper=-15790320
+chat_outMenuSelected=-541138950
+fastScrollActive=-13133079
+chat_outLoaderPhotoSelected=-13208924
+chat_muteIcon=1688577445
+chat_selectedBackground=710909411
+chat_inAudioDurationText=-9013641
+chat_recordedVoiceBackground=-11690258
+chat_secretTimeText=-3289650
+groupcreate_sectionText=-8553091
+actionBarDefaultSubmenuItem=-1
+chats_actionMessage=-10178583
+chat_inLoaderPhotoIcon=-1
+chat_addContact=-8796932
+avatar_actionBarSelectorBlue=436207615
+switchTrackChecked=-12215069
+player_placeholderBackground=-13355980
+windowBackgroundWhiteHintText=-8553091
+chat_inLoader=-11495191
+chat_adminSelectedText=-7490861
+groupcreate_spanText=-657931
+chat_outPreviewInstantSelectedText=-1
+player_actionBarSelector=-14013910
+key_player_progressCachedBackground=-11184811
+chat_outTimeText=-7023626
+chat_outBubble=-13210449
+avatar_backgroundActionBarCyan=-14602949
+chat_attachFileBackground=-10830604
+chat_attachHideBackground=-14074026
+statisticChartChevronColor=-9012091
+chats_menuItemText=-184549377
+chats_message=-8224126
+chat_outReplyNameText=-6301185
+chats_menuTopBackgroundCats=-16777216
+chat_outReplyMediaMessageText=-7023626
+chat_textSelectBackground=1516415459
+chat_messagePanelVoiceDelete=-1
+chat_inAudioProgress=-1
+chat_inReactionButtonTextSelected=-1
+chats_date=-8882056
+chat_messagePanelText=-1
+actionBarTabSelector=827876202
+key_sheet_scrollUp=637534207
+player_buttonActive=-10177041
+undo_cancelColor=-9652225
+chat_outLoaderPhotoIcon=-1
+chat_outContactBackground=-9919529
+sharedMedia_linkPlaceholder=-14474460
+windowBackgroundWhiteBlueText7=-8796932
+chat_outLocationBackground=285212671
+windowBackgroundWhiteBlueText3=-11689489
+windowBackgroundWhiteBlueText2=-12935187
+windowBackgroundWhiteBlueText5=-10177041
+windowBackgroundWhiteBlueText4=-10177041
+chat_replyPanelMessage=-8553090
+stickers_menuSelector=402653183
+chat_inViewsSelected=-7490861
+chat_emojiBottomPanelIcon=-9539985
+windowBackgroundWhiteLinkSelection=1030010365
+player_background=-14474461
+inappPlayerClose=1862270975
+chat_outMediaIcon=-1
+chats_message_threeLines=-8224126
+player_actionBarSubtitle=1694498815
+chat_outAudioCacheSeekbar=-1
+chat_attachContactBackground=-2183099
+chats_sentClock=-9539986
+chat_inAudioSeekbar=-11119018
+avatar_subtitleInProfileRed=-7628894
+avatar_backgroundActionBarRed=-14602949
+statisticChartLine_indigo=-7906075
+dialogSearchIcon=-8882056
+chat_inPreviewInstantText=-8796932
+chats_archiveBackground=-12219694
+dialog_liveLocationProgress=-9919529
+chat_inViews=-8881024
+chat_outLoaderSelected=-1
+dialogButtonSelector=436207615
+chats_archivePinBackground=-13619152
+player_actionBarItems=-1
+chat_sentError=-633010
+player_progressBackground=-12829636
+avatar_actionBarSelectorRed=-12758164
+chat_inAudioDurationSelectedText=-7490861
+windowBackgroundWhiteGrayText2=1862139391
+chat_outAudioSeekbarSelected=-562182145
+chat_outLoaderPhotoIconSelected=-1
+player_actionBarTop=-14671840
+windowBackgroundWhiteGrayText8=-8553091
+windowBackgroundWhiteGrayText5=-8549479
+windowBackgroundWhiteGrayText6=-8553091
+windowBackgroundWhiteGrayText3=-7960954
+windowBackgroundWhiteGrayText4=-9803158
+chat_inTimeText=-8552575
+dialogRadioBackground=-10855846
+statisticChartRipple=748994002
+chat_BlurAlpha=-1056964608
+chat_outBubbleGradient=-12874567
+chat_outReplyMessageText=-1
+chat_recordedVoiceDot=-1221292
+chat_messagePanelBackground=-16777216
+chat_inLoaderPhotoSelected=-14925725
+chat_inReactionButtonText=-1
+chats_messageArchived=-8224126
+chat_inVoiceSeekbarFill=-10177041
+graySection=-16053492
+chat_outAudioSeekbar=-545404929
+chats_muteIcon=-11184811
+chat_inVoiceSeekbar=-10263709
+chat_outFileProgress=-1
+profile_verifiedBackground=-10636552
+chat_outLoader=-1
+chats_actionPressedBackground=-9388826
+windowBackgroundWhiteGreenText2=-10366101
+chat_replyPanelName=-10308359
+chat_outMediaIconSelected=-1
+windowBackgroundWhiteValueText=-529942787
+chat_outAudioDurationText=-7023626
+chat_outMenu=-7420685
+chat_goDownButton=-14606046
+chats_secretName=-9316522
+chat_inMenu=-10656924
+chat_recordVoiceCancel=-10638868
+chat_inFileSelectedIcon=-15056797
+chat_outReplyMediaMessageSelectedText=-7023626
+chat_reportSpam=-1481631
+chat_messageTextIn=-328966
+dialogRedIcon=-554801041
+avatar_subtitleInProfileCyan=-7628894
+chats_attachMessage=-8224126
+chat_topPanelBackground=-16777216
+chat_outSentClock=-6698513
+dialogBackgroundGray=-16777216
+chat_searchPanelText=-10767620
+chat_inContactIcon=-1
+codehighlight_annotation=-4475848
+codehighlight_atrule=-3377102
+codehighlight_attr_name=-5654586
+codehighlight_attr_value=-5914015
+codehighlight_boolean=-3377102
+codehighlight_builtin=-1523862
+codehighlight_cdata=-8355712
+codehighlight_char=-9795751
+codehighlight_class_name=0
+codehighlight_comment=-8355712
+codehighlight_constant=-6785366
+codehighlight_deleted=-12039606
+codehighlight_delimiter=-3377102
+codehighlight_doctype=-1523862
+codehighlight_entity=-9922629
+codehighlight_function=-14739
+codehighlight_important=-3377102
+codehighlight_inserted=-14072778
+codehighlight_keyword=-3377102
+codehighlight_number=-9922629
+codehighlight_operator=-5654586
+codehighlight_prolog=-8355712
+codehighlight_property=-6785366
+codehighlight_punctuation=-5654586
+codehighlight_regex=-13221579
+codehighlight_selector=-3377102
+codehighlight_string=-9795751
+codehighlight_symbol=-9922629
+codehighlight_tag=-1523862
+codehighlight_url=-14124066
+codehighlight_variable=-6785366""",
+"dark": r"""actionBarDefaultTitle=-1
+actionBarDefaultIcon=-1
+profile_title=-1
+avatar_actionBarIconBlue=-1
+actionBarWhiteSelector=285212671
+actionBarDefaultSearch=-1
+actionBarDefaultArchivedSelector=-12698049
+actionBarDefaultArchivedIcon=-1
+actionBarDefaultArchivedTitle=-1
+actionBarDefaultArchivedSearch=-1
+chat_unreadMessagesStartText=-620756993
+chat_inFileBackgroundSelected=-12757128
+windowBackgroundChecked=-11632213
+radioBackgroundChecked=-10177041
+dialogTextBlue=-10177041
+dialog_inlineProgressBackground=-15393241
+chat_inSentClockSelected=-7490861
+windowBackgroundWhiteBlueIcon=-528890628
+chat_goDownButtonCounterBackground=-11425042
+actionBarActionModeDefault=-14273984
+actionBarActionModeDefaultTop=-14536643
+actionBarActionModeReaction=318767103
+actionBarActionModeReactionText=-1
+actionBarActionModeReactionDot=-13287865
+statisticChartHintLine=452984831
+chats_menuPhone=-1816080163
+chat_outViews=-7357217
+chat_outViaBotNameText=-7551233
+chat_botKeyboardButtonText=-1
+profile_actionPressedBackground=-11756844
+key_chat_messagePanelVoiceLock=-1
+chat_secretChatStatusText=-8812137
+switchTrack=-10652540
+gift_ribbon=-12492673
+gift_ribbon_soldout=-8500415
+chat_attachAudioBackground=-626837
+location_sendLocationBackground=-9919529
+actionBarDefaultSubmenuBackground=-14141368
+switchTrackBlueThumb=-14866637
+avatar_nameInMessageViolet=-7565846
+emptyListPlaceholder=-8549479
+chat_inAudioSelectedProgress=-1
+chats_nameMessage=-1446156
+chat_messagePanelShadow=1124073472
+chat_inMediaIcon=-1
+actionBarDefaultArchived=-13748149
+chat_messagePanelCancelInlineBot=1692528895
+voipgroup_topPanelGray=-10521727
+dialogSearchBackground=-14010037
+chat_outAudioSeekbarFill=-7944965
+chat_botKeyboardButtonBackgroundPressed=-12956574
+player_time=-8549479
+chat_outFileProgressSelected=-1
+chat_outTimeSelectedText=-4268038
+chat_inFileProgressSelected=-1
+chat_inAudioPerfomerText=-8812393
+statisticChartBackZoomColor=-12145938
+player_button=-1
+key_sheet_other=1140850687
+chat_inContactNameText=-8796932
+chats_menuPhoneCats=-8613724
+chat_outPreviewLine=-6631937
+chat_messagePanelHint=1859907583
+windowBackgroundGray=-15393241
+chat_inViaBotNameText=-8796932
+chat_outVoiceSeekbar=-429551165
+player_actionBarTitle=-1
+dialogGrayLine=-15790062
+chats_nameMessage_threeLines=-1446156
+chat_inFileProgress=-1
+dialogIcon=-7627862
+chat_emojiPanelEmptyText=-8549479
+chat_emojiPanelBackspace=-9996665
+chat_replyPanelClose=1859974399
+chat_inContactPhoneSelectedText=-7490861
+dialogSearchText=-1
+actionBarTabUnactiveText=-7628894
+chat_outAudioTitleText=-1
+statisticChartActivePickerChart=-665688455
+chat_emojiPanelBackground=-14866637
+chats_unreadCounter=-10177041
+groupcreate_hintText=-8549479
+chat_inReplyMediaMessageSelectedText=-7490861
+dialogCheckboxSquareUnchecked=-11245959
+chat_inMediaIconSelected=-1
+chat_inBubble=-14471621
+chat_emojiPanelStickerPackSelector=181267199
+chat_unreadMessagesStartArrowIcon=-10851462
+windowBackgroundWhiteBlackText=-1
+avatar_backgroundActionBarBlue=-14602949
+dialogTextLink=-10177041
+chat_outReactionButtonText=-1
+chat_recordTime=-1
+chat_status=-9192457
+windowBackgroundWhiteBlueHeader=-8796932
+files_folderIconBackground=-10637333
+passport_authorizeBackgroundSelected=-11627561
+chat_outReactionButtonBackground=-1
+switchTrackBlueChecked=-8333825
+dialogShadowLine=335544320
+profile_status=-9192457
+divider=-1795162112
+chat_topPanelLine=-10576428
+chat_inReplyMessageText=-1
+dialogInputField=-8549479
+windowBackgroundWhiteInputFieldActivated=-9522449
+chat_attachGalleryBackground=-11692299
+chat_outInstantSelected=-4268038
+actionBarDefaultSubmenuSeparator=-14733761
+chat_outSentCheck=-7878657
+key_graySectionText=-8549479
+picker_disabledButton=-11047552
+groupcreate_spanBackground=-13878194
+dialogButton=-10177041
+contextProgressInner1=1686212251
+actionBarDefaultSubtitle=2111566591
+chat_inContactPhoneText=-8812393
+chat_inlineResultIcon=-8796932
+chat_outBubbleGradientSelectedOverlay=352321535
+chats_draft=-637778102
+dialogLineProgress=-10576428
+chat_outPreviewInstantText=-6631937
+chat_inMenuSelected=-1517440301
+avatar_backgroundOrange=-869276
+avatar_background2Orange=-1734333
+avatar_actionBarSelectorGreen=-12758164
+chat_outLocationIcon=-1
+chat_inLoaderSelected=-10445358
+location_liveLocationProgress=-9919529
+text_RedBold=-1152913
+chat_inBubbleShadow=838860800
+chat_outAudioProgress=-1
+stickers_menu=-10719105
+player_progress=-10177041
+chat_inReplyLine=-8796932
+chat_inQuote=-8796932
+chat_inAudioPerfomerSelectedText=-7490861
+dialogBackground=-14602949
+bot_loadingIcon=520093695
+gift_ribbon=-12492673
+gift_ribbon_soldout=-8500415
+dialogLineProgressBackground=-13548718
+chat_inReplyNameText=-8796932
+chat_outAudioPerfomerSelectedText=-4268038
+actionBarActionModeDefaultIcon=-1
+text_RedRegular=-1152913
+chat_outAudioSelectedProgress=-1
+chat_messageTextOut=-328966
+chat_inInstant=-8796932
+groupcreate_cursor=-10177041
+returnToCallBackground=-10639897
+checkboxSquareUnchecked=-11245959
+dialogCheckboxSquareDisabled=-12299422
+chat_fieldOverlayText=-10177041
+chat_messagePanelSend=-14509328
+passport_authorizeBackground=-12352582
+chat_inSentClock=-10653824
+chats_menuTopShadow=789516
+avatar_nameInMessageRed=-1537928
+chat_botSwitchToInlineText=-8796932
+chats_nameMessageArchived=-8549479
+avatar_nameInMessageOrange=-1528998
+chats_pinnedIcon=-10982016
+chat_attachActiveTab=-9781249
+chat_replyPanelLine=1578572317
+chat_outSentCheckSelected=-4268038
+dialogSearchHint=-8419182
+chat_inVenueInfoSelectedText=-7490861
+dialogTextBlue2=-10177041
+switchTrackBlueThumbChecked=-11632213
+dialogTextBlue4=-10177041
+chat_attachUnactiveTab=-9596506
+windowBackgroundWhiteGreenText=-10371737
+actionBarTabActiveText=-9781249
+chat_emojiPanelIcon=-9996665
+chat_topPanelMessage=1859974399
+statisticChartSignatureAlpha=-1946157057
+chat_emojiPanelTrendingDescription=-8549479
+calls_callReceivedGreenIcon=-12001930
+chats_pinnedOverlay=150994943
+windowBackgroundWhiteInputField=-12035217
+avatar_backgroundRed=-1545110
+avatar_background2Red=-2013369
+chat_emojiPanelBadgeBackground=-11291403
+chat_inForwardedNameText=-8796932
+chats_actionBackground=-10509346
+avatar_nameInMessageGreen=-8531855
+chat_outContactNameText=-1
+chat_inSiteNameText=-8796932
+chat_linkSelectBackground=1516415459
+windowBackgroundWhiteBlueText=-10177041
+avatar_nameInMessageCyan=-11285306
+chat_inLocationBackground=-13417903
+radioBackground=-1635939431
+profile_tabText=2027746559
+contextProgressOuter1=-9914632
+dialogTextGray3=-8549479
+dialogTextGray2=-8549479
+dialogTextGray4=-8549479
+chat_searchPanelIcons=-8796932
+windowBackgroundWhiteLinkText=-10572831
+chat_inAudioSeekbarSelected=-9203285
+chat_outVenueInfoText=-7357217
+chat_outContactPhoneText=-7357217
+chat_inAudioTitleText=-8796932
+chat_messageLinkIn=-8796932
+chats_menuBackground=-14998481
+windowBackgroundCheckText=-1
+chat_serviceBackground=-2110438831
+chats_secretIcon=-9316522
+chat_inFileBackground=-13681590
+chat_inBubbleSelected=-13546911
+chat_mediaMenu=-1
+chat_outViewsSelected=-4268038
+chat_outInstant=-7551233
+chat_emojiPanelShadowLine=838860800
+profile_tabSelector=350681087
+actionBarDefaultSearchPlaceholder=2027746559
+actionBarActionModeDefaultSelector=433780735
+chat_outForwardedNameText=-7551233
+dialogRoundCheckBox=-15033089
+chat_emojiPanelTrendingTitle=-1
+actionBarTabLine=-10179073
+chat_stickersHintPanel=-13484721
+chat_outSiteNameText=-1
+windowBackgroundWhite=-14866637
+chat_compact_backgroundGradient=0
+chat_compact_glassOutline=0
+chat_compact_glassShadow=0
+chat_compact_glassHairline=0
+chat_compact_topicSeparatorText=-1
+chat_compact_inputGlassOutline=0
+chat_compact_buttonGlassOutline=0
+chat_compact_fadeEdge=-14866637
+chat_compact_fadeMiddle=-1558370509
+chat_compact_actionBackground=452984831
+chat_compact_actionText=-1
+chat_compact_actionIcon=-1
+chat_compact_botButtonText=-1
+chat_compact_pullingDownText=-1
+chat_compact_topicEmptyText=-1
+chat_compact_progress=-1
+chat_compact_outBackground=452984831
+chat_compact_outTimeText=-2130706433
+chat_compact_outCheck=-1
+chat_compact_outReplyBackground=234881023
+chat_compact_outReplyLine=-1
+chat_compact_outReplyText=-1
+chat_compact_inTimeText=1820365216
+chat_compact_replyText=-2130706433
+chat_compact_sideButtonIcon=-1
+chat_compact_inAudioDuration=-1
+chat_compact_inWaveform=-1
+chat_compact_inWaveformBackground=1308622847
+chat_compact_inTranscribeButton=-1
+chat_compact_outAccent=-1
+chat_compact_outAccentFill=-1
+chat_compact_outAccentIcon=-15065823
+chat_compact_outSecondaryText=-2130706433
+chat_compact_outAccentLight=536870911
+chat_compact_outAccentBorder=872415231
+chat_compact_reactionBackground=452984831
+chat_compact_reactionText=-1
+chat_compact_reactionBackgroundSelected=-1
+chat_compact_reactionTextSelected=-15065823
+chat_inVoiceSeekbarSelected=-9203285
+dialogTextGray=-8549479
+chat_messageLinkOut=-6631937
+avatar_backgroundArchived=-13087910
+picker_badge=-11097097
+chat_outFileInfoSelectedText=-4268038
+chats_tabletSelectedOverlay=268435455
+chat_outAudioDurationSelectedText=-4268038
+undo_background=-231982259
+premiumGradientBackground3=-15525343
+premiumGradientBackground4=-15328990
+premiumGradientBackground1=-14604747
+premiumGradientBackground2=-15394271
+premiumStarGradient1=-15436801
+premiumStarGradient2=-4167942
+dialogTextHint=-8549479
+statisticChartLine_blue=-11362305
+statisticChartLine_indigo=-7906078
+statisticChartLine_red=-832444
+statisticChartLine_lightblue=-12814100
+statisticChartLine_lightgreen=-7352519
+statisticChartLine_golden=-2184161
+statisticChartLine_green=-12729793
+statisticChartLine_orange=-881607
+color_blue=-11362305
+color_purple=-7906078
+color_red=-832444
+color_lightblue=-12814100
+color_lightgreen=-7352519
+color_yellow=-2184161
+color_green=-12729793
+color_orange=-881607
+chat_topPanelTitle=-9719066
+chat_inAudioCacheSeekbar=-11443856
+chat_outContactIcon=-1
+chat_inFileInfoText=-8812137
+avatar_subtitleInProfileBlue=-7628894
+chat_inPreviewLine=-8796932
+profile_creatorIcon=-10177041
+profile_actionBackground=-10376479
+chats_sentCheck=-10177041
+statisticChartInactivePickerChart=-936297140
+chats_unreadCounterMuted=-12692893
+chat_outVoiceSeekbarFill=-7944965
+chat_outReplyLine=-6631937
+chat_messagePanelIcons=1860235519
+chat_inReplyMediaMessageText=-8812393
+inappPlayerTitle=1859974399
+chat_emojiPanelIconSelected=-10177041
+progressCircle=-10177027
+chat_inContactBackground=-10445358
+chat_botKeyboardButtonBackground=-14076347
+chats_menuItemIcon=-8483430
+chat_outVenueInfoSelectedText=-4268038
+wallpaperFileOffset=-1
+chat_outBubbleShadow=838860800
+checkboxSquareBackground=-10177051
+chat_mediaSentClock=-1291845633
+files_folderIcon=-1
+switchTrackBlue=-10984850
+chat_topPanelClose=1859974399
+chats_verifiedBackground=-10177041
+chat_inTimeSelectedText=-7490861
+chat_outFileBackgroundSelected=-11368002
+chat_outVoiceSeekbarSelected=-9263908
+windowBackgroundWhiteGrayIcon=-8549479
+profile_verifiedCheck=-1
+listSelectorSDK21=350681087
+key_chat_messagePanelVoiceLockBackground=-13548712
+chat_outFileNameText=-1
+picker_enabledButton=-9781249
+inappPlayerBackground=-14602949
+avatar_nameInMessagePink=-1543014
+windowBackgroundWhiteGrayText=-8549479
+statisticChartSignature=-1214008894
+actionBarDefaultSubmenuItemIcon=-1
+chat_attachPollBackground=-2183099
+avatar_nameInMessageBlue=-10703382
+dialogTextBlack=-592138
+actionBarDefault=-14406343
+location_placeLocationBackground=-9919529
+profile_actionIcon=-1
+windowBackgroundUnchecked=-14866637
+actionBarDefaultSelector=516942079
+chats_menuTopShadow=-1542185690
+chat_outAudioPerfomerText=-7357217
+sharedMedia_startStopLoadIcon=-10177041
+chat_serviceBackgroundSelected=-1773700178
+inappPlayerPlayPause=-10177041
+chat_inVenueInfoText=-8812137
+checkboxSquareDisabled=1682199394
+chat_replyPanelIcons=-14509328
+fastScrollInactive=-12760487
+chat_outSentClockSelected=-4268038
+featuredStickers_addedIcon=-10177041
+chat_goDownButtonCounter=-1
+switchTrackBlueSelectorChecked=848091135
+chat_outFileBackground=-12095334
+chats_name=-1446156
+premiumStartSmallStarsColor=1904435967
+switchTrackBlueSelector=431611386
+chat_outBubbleSelected=-11829841
+avatar_backgroundInProfileBlue=-11232035
+chat_inFileNameText=-1
+inappPlayerPerformer=-1
+chat_inInstantSelected=-5648402
+chat_outFileInfoText=-7357217
+chat_inLocationIcon=-1
+chat_outContactPhoneSelectedText=-4268038
+chat_unreadMessagesStartBackground=-14339006
+chat_inLoaderPhoto=-14404542
+chat_inFileInfoSelectedText=-7490861
+chat_wallpaper=-15393241
+chat_outMenuSelected=-541138950
+chat_muteIcon=1019012607
+chat_selectedBackground=710909411
+chat_inAudioDurationText=-8746857
+chat_secretTimeText=-3679765
+groupcreate_sectionText=-1711276033
+actionBarDefaultSubmenuItem=-1
+chats_actionMessage=-10178583
+chat_addContact=-8796932
+avatar_actionBarSelectorBlue=518452735
+switchTrackChecked=-10378281
+windowBackgroundWhiteHintText=-8549479
+chat_inLoader=-10445358
+chat_adminSelectedText=-7490861
+groupcreate_spanText=-657931
+player_actionBarSelector=-13483693
+key_player_progressCachedBackground=-11245182
+chat_outTimeText=-7357217
+chat_outBubble=-12689014
+statisticChartChevronColor=-9012091
+chats_menuItemText=-184549377
+chats_message=-8549479
+chat_outReplyNameText=-6631937
+chats_menuTopBackgroundCats=-14471105
+chat_outReplyMediaMessageText=-7357217
+chat_textSelectBackground=1516415459
+chat_messagePanelVoiceDelete=-1
+chat_inAudioProgress=-1
+chat_inReactionButtonTextSelected=-1
+chats_date=-9207925
+chat_messagePanelText=-1
+actionBarTabSelector=926307434
+key_sheet_scrollUp=637534207
+player_buttonActive=-10177041
+chat_outContactBackground=-9919529
+sharedMedia_linkPlaceholder=-14207163
+windowBackgroundWhiteBlueText7=-8796932
+windowBackgroundWhiteBlueText3=-10177041
+windowBackgroundWhiteBlueText2=-8796932
+windowBackgroundWhiteBlueText5=-10177041
+windowBackgroundWhiteBlueText4=-10177041
+chat_inViewsSelected=-7490861
+windowBackgroundWhiteLinkSelection=862238205
+player_background=-14734794
+inappPlayerClose=1859974399
+chat_outMediaIcon=-1
+chats_message_threeLines=-8549479
+player_actionBarSubtitle=2027746559
+chat_outAudioCacheSeekbar=-10120765
+chat_attachContactBackground=-2183099
+chats_sentClock=-11772054
+chat_inAudioSeekbar=-11443856
+dialogSearchIcon=-8945521
+chat_inPreviewInstantText=-8796932
+chats_archiveBackground=-11036980
+dialog_liveLocationProgress=-9919529
+chat_inViews=-8812137
+chat_outLoaderSelected=-9919529
+dialogButtonSelector=-13483690
+chats_archivePinBackground=-13746613
+player_actionBarItems=-1
+chat_sentError=-633010
+player_progressBackground=-13023400
+chat_inAudioDurationSelectedText=-7490861
+windowBackgroundWhiteGrayText2=1878130175
+chat_outAudioSeekbarSelected=-9461802
+windowBackgroundWhiteGrayText8=-8549479
+windowBackgroundWhiteGrayText5=-8549479
+windowBackgroundWhiteGrayText6=-8549479
+windowBackgroundWhiteGrayText3=-8549479
+windowBackgroundWhiteGrayText4=-931296359
+chat_inTimeText=-645885536
+dialogRadioBackground=-11245959
+statisticChartRipple=748994002
+chat_BlurAlpha=-1308622848
+chat_BlurAlphaSlow=-872415232
+chat_outReplyMessageText=-1
+chat_recordedVoiceDot=-1221292
+chat_messagePanelBackground=-14602949
+chat_inReactionButtonText=-1
+chat_inVoiceSeekbarFill=-10177041
+graySection=-15459033
+chat_outAudioSeekbar=-429551165
+chats_muteIcon=-11640982
+chat_inVoiceSeekbar=-10653824
+chat_outFileProgress=-1
+profile_verifiedBackground=-10177027
+chat_outLoader=-9919529
+windowBackgroundWhiteGreenText2=-10366101
+chat_replyPanelName=-8796932
+chat_outMediaIconSelected=-1
+windowBackgroundWhiteValueText=-528890628
+chat_outAudioDurationText=-7357217
+chat_outMenu=-9594162
+chat_goDownButton=-14602949
+statisticChartActiveLine=855638015
+chats_secretName=-9316522
+chat_inMenu=2039722445
+chat_recordVoiceCancel=-9192978
+chat_outReplyMediaMessageSelectedText=-1
+chat_messageTextIn=-328966
+chats_attachMessage=-8548712
+chat_topPanelBackground=-14602949
+chat_outSentClock=-8213557
+dialogBackgroundGray=-14932431
+chat_searchPanelText=-1
+chat_inContactIcon=-1
+code_comment=-2130706433
+chat_outCodeBackground=857487708
+chat_inCodeBackground=-1
+code_keyword=-27776
+code_constant=-27776
+code_function=-27776
+code_string=-7806088
+code_operator=2147483647
+code_number=-10887465
+code_comment=2147483647
+iv_background=-16777216
+iv_backgroundGray=-14737633
+iv_navigationBackground=-16777216
+table_background=177390847
+table_border=436207615
+dialogCardShadow=1073741824
+dialogTopBackground=-13473128
+share_icon=-1
+share_linkText=-1207959553
+share_linkBackground=352321535
+glass_defaultIcon=-1593835521
+glass_defaultText=-1593835521
+glass_targetMainTabs=-14668226
+glass_targetMainTopPanel=-14470847
+chat_lockIcon=-1
+stories_circle_closeFriends1=-3544264
+stories_circle_closeFriends2=-16137881
+stories_circle_dialog1=-11866795
+stories_circle_dialog2=-11680769
+stories_circle1=-12984516
+stories_circle2=-11682817
+chat_msgIvButtonDefaultIn=#ff2a3745
+chat_msgIvButtonPrimaryIn=#ff229af0
+chat_msgIvButtonPrimaryInPressed=-12412453
+chat_msgIvButtonPrimaryInText=#ffffffff
+chat_msgIvButtonPrimaryOut=#ff229af0
+chat_msgIvButtonPrimaryOutPressed=-12412453
+chat_msgIvButtonPrimaryOutText=#ffffffff
+chat_msgIvButtonDangerInText=#ffff6d6d
+chat_msgIvButtonSuccessInText=#ff78ff7b
+chat_msgIvButtonDefaultInlineInText=#ff298acf
+chat_msgIvButtonDefaultInlineIn=#19298acf
+chat_msgIvButtonDefaultInlineInPressed=#28298acf
+wallet_out_commentBorder=-11971487""",
+"light": r"""chat_unreadMessagesStartText=-1
+chat_inFileBackgroundSelected=13363958
+radioBackgroundChecked=-14509328
+dialogTextBlue=-14709290
+chat_inTextSelectionHighlight=1366018047
+windowBackgroundWhiteBlueIcon=-12215050
+chat_inSentClockSelected=-5195068
+chat_goDownButtonCounterBackground=-14509328
+chat_mediaLoaderPhotoSelected=0
+dialogCheckboxSquareBackground=-14509328
+chats_menuPhone=-1006632961
+chat_outViews=-3676417
+chat_outViaBotNameText=-1
+profile_actionPressedBackground=303701281
+location_sendLocationBackground=-11492107
+avatar_nameInMessageViolet=-8163354
+chat_inAudioSelectedProgress=-1
+chats_nameMessage=-14054705
+actionBarDefaultArchived=-1
+chat_messagePanelShadow=-452984832
+chat_inMediaIcon=-1
+chat_outAudioSeekbarFill=-1
+actionBarWhiteSelector=303701281
+player_time=-6511440
+chat_outFileProgressSelected=-14707997
+chat_outTimeSelectedText=-3348225
+chat_inFileProgressSelected=-1
+switch2Track=-691072
+chat_inContactNameText=-13487566
+chats_menuPhoneCats=-1
+chat_outPreviewLine=-1
+chat_inViaBotNameText=-13597734
+chat_outVoiceSeekbar=-425339398
+chats_menuTopShadowCats=2924287
+chats_nameMessage_threeLines=-12434359
+chat_adminText=-7565679
+chat_inFileProgress=-1
+chat_inContactPhoneSelectedText=-7565679
+actionBarTabUnactiveText=-8946561
+chat_outAudioTitleText=-1
+chats_unreadCounter=-14373129
+chat_inReplyMediaMessageSelectedText=-7565679
+chat_inMediaIconSelected=-1
+chat_inBubble=-986896
+chat_emojiPanelNewTrending=-12606224
+chat_outSentCheckRead=-167772161
+chat_unreadMessagesStartArrowIcon=-3741702
+chat_stickerReplyLine=-13527843
+windowBackgroundWhiteBlackText=-13421773
+table_background=-526345
+table_border=-2039584
+avatar_backgroundActionBarBlue=-1
+dialogTextLink=-14317077
+chat_status=-16284199
+windowBackgroundWhiteBlueHeader=-14054705
+chat_messagePanelVoiceBackground=-13133337
+switchTrackBlueChecked=-16743221
+profile_status=-15034652
+divider=-1644826
+actionBarDefaultIcon=-12562858
+chat_topPanelLine=-364404226
+chat_outInstantSelected=-1
+chat_outSentCheck=-167772161
+key_graySectionText=-8091766
+dialogButton=-13987604
+actionBarDefaultSubtitle=-8814210
+contextProgressInner2=-826024458
+chat_inContactPhoneText=-7565679
+chat_inlineResultIcon=-13328651
+chats_draft=-85777850
+dialogLineProgress=-14508825
+chat_serviceLink=-14250528
+chat_outPreviewInstantText=-1
+chat_inMenuSelected=-457785915
+chat_inLoaderSelected=-13394195
+chat_outLocationIcon=-452984833
+text_RedBold=-1682082
+chat_inBubbleShadow=1914707
+chat_outAudioProgress=-12155183
+player_progress=-14574092
+chat_stickerReplyMessageText=-7565679
+chat_inReplyLine=-12676640
+chat_inQuote=-12676640
+dialogLineProgressBackground=-3348999
+chat_inReplyNameText=-13531425
+chat_outAudioPerfomerSelectedText=-1
+profile_title=-13224394
+chats_onlineCircle=-14047001
+chat_outAudioSelectedProgress=-12155183
+chat_messageTextOut=-1
+chat_inInstant=-15234594
+groupcreate_cursor=-13459475
+avatar_backgroundSaved=-12208385
+returnToCallBackground=-11491091
+chat_fieldOverlayText=-13526810
+chat_messagePanelSend=-14509328
+chats_sentReadCheck=-15033105
+avatar_backgroundBlue=-11491866
+chat_inSentClock=-5195068
+chat_botSwitchToInlineText=-13464859
+chats_nameMessageArchived=-7237231
+chats_tabUnreadUnactiveBackground=-13655305
+chat_outSentCheckSelected=-167772161
+chat_inVenueInfoSelectedText=-7565679
+dialogTextBlue2=-14772773
+dialogTextBlue4=-15625752
+actionBarTabActiveText=-14054705
+chat_topPanelMessage=-9011588
+chat_stickerNameText=-1
+calls_callReceivedGreenIcon=-13645978
+chat_botButtonText=-13816531
+chats_pinnedOverlay=100663296
+chat_stickerReplyNameText=-13923877
+chat_inForwardedNameText=-13597734
+chats_sentError=-65536
+chats_actionBackground=-11427096
+chat_outContactNameText=-1
+chat_TextSelectionCursor=-10237697
+chat_inSiteNameText=-14844202
+chat_linkSelectBackground=1030929898
+windowBackgroundWhiteBlueText=-14447901
+chat_inLocationBackground=15462645
+switch2TrackChecked=-14509328
+actionBarDefaultSearch=-16777216
+contextProgressOuter1=-12867852
+contextProgressOuter2=-12213505
+chat_attachContactText=-2121728
+windowBackgroundWhiteLinkText=-14054705
+chat_inAudioSeekbarSelected=-2762017
+chat_outVenueInfoText=-3676417
+chat_outContactPhoneText=-3676417
+chat_inAudioTitleText=-14078928
+actionBarDefaultArchivedIcon=-13815755
+chat_messageLinkIn=-15566134
+chats_menuBackground=-1
+windowBackgroundCheckText=-1
+chat_serviceBackground=-184549377
+chats_secretIcon=-15093466
+chat_inFileBackground=10607103
+chat_inBubbleSelected=-1381654
+chat_outViewsSelected=-3676417
+chat_outInstant=-1
+actionBarDefaultSearchPlaceholder=-2005173381
+chat_outForwardedNameText=-1
+dialogRoundCheckBox=-13653259
+actionBarTabLine=-14054705
+chats_nameMessageArchived_threeLines=-7237231
+chat_outSiteNameText=-1
+chat_outUpCall=-1
+chat_inVoiceSeekbarSelected=-4538168
+dialogTextGray=-13460771
+chat_messageLinkOut=-1
+dialogRadioBackgroundChecked=-14509328
+picker_badge=-13261833
+chat_outFileInfoSelectedText=-3676417
+chat_outAudioDurationSelectedText=-3676417
+avatar_backgroundArchivedHidden=-14509328
+statisticChartLine_blue=-13467675
+statisticChartLine_indigo=-8422925
+statisticChartLine_red=-2075818
+statisticChartLine_lightblue=-10966803
+statisticChartLine_lightgreen=-6368184
+statisticChartLine_golden=-1853657
+statisticChartLine_green=-10369198
+statisticChartLine_orange=-881607
+color_blue=-13467675
+color_purple=-8422925
+color_red=-2075818
+color_lightblue=-10966803
+color_lightgreen=-6368184
+color_yellow=-1853657
+color_green=-10369198
+color_orange=-881607
+chat_topPanelTitle=-12478747
+chat_inAudioCacheSeekbar=1071179248
+chat_outContactIcon=-14707997
+chat_inFileInfoText=-7565679
+avatar_subtitleInProfileBlue=-7500403
+featuredStickers_addButton=-11689749
+chat_inPreviewLine=-12805393
+profile_creatorIcon=-15626754
+chat_mediaTimeText=-1
+profile_actionBackground=-12408586
+chats_sentCheck=-15032337
+chat_outVoiceSeekbarFill=-1
+chat_outReplyLine=-1
+chat_inAudioSeekbarFill=-11426840
+inappPlayerTitle=-15065823
+progressCircle=-12605954
+chat_inContactBackground=-13393417
+chat_outVenueInfoSelectedText=-3676417
+chats_menuItemIcon=-7499372
+wallpaperFileOffset=-1
+chat_outBubbleShadow=604012
+chat_outTextSelectionHighlight=-1770862081
+chats_verifiedBackground=-11358728
+chat_inTimeSelectedText=-7565679
+chat_outFileBackgroundSelected=8369127
+chat_outVoiceSeekbarSelected=-442116614
+windowBackgroundWhiteGrayIcon=-15065823
+actionBarDefaultTitle=-13421773
+windowBackgroundWhiteBlueButton=-14642966
+profile_verifiedCheck=-1
+chat_attachLocationText=-12801233
+chats_menuName=-1
+listSelectorSDK21=251658240
+chat_outFileNameText=-1
+picker_enabledButton=-14180619
+avatar_nameInMessagePink=-3453050
+windowBackgroundWhiteGrayText=-8354940
+chat_serviceIcon=-13615543
+avatar_nameInMessageBlue=-14317866
+actionBarDefault=-1
+profile_actionIcon=-1
+actionBarDefaultSelector=303701281
+chats_menuTopShadow=689394308
+chat_outAudioPerfomerText=-1
+inappPlayerPlayPause=-14509328
+chat_serviceBackgroundSelected=268435456
+chat_inVenueInfoText=-7565679
+chat_replyPanelIcons=-14509328
+chat_outSentClockSelected=1895825407
+featuredStickers_addedIcon=-13457929
+chat_outFileBackground=8369127
+chat_outBubbleSelected=-12418863
+avatar_backgroundInProfileBlue=-13330708
+chat_lockIcon=-13421773
+chat_inFileNameText=-14054705
+chat_inInstantSelected=-15234594
+chat_outFileInfoText=-3676417
+chat_inLocationIcon=-6379862
+chat_outContactPhoneSelectedText=-3676417
+chat_unreadMessagesStartBackground=-13329946
+chat_inFileInfoSelectedText=-7565679
+chat_wallpaper=-1
+chat_outMenuSelected=-6500865
+fastScrollActive=-14509328
+chat_muteIcon=-8814210
+chat_selectedBackground=134217728
+chat_recordedVoiceBackground=-11689237
+chat_inAudioDurationText=-7565679
+chat_secretTimeText=-3417116
+chats_actionMessage=-13726513
+avatar_actionBarSelectorBlue=303701281
+chat_addContact=-13594928
+switchTrackChecked=-14509328
+chat_inLoader=-12015626
+chat_adminSelectedText=-7565679
+avatar_actionBarIconBlue=-12433070
+chat_outTimeText=-3676417
+chat_outBubble=-13795627
+chats_tabUnreadActiveBackground=-10048031
+actionBarDefaultArchivedTitle=-13420484
+chats_menuTopBackgroundCats=-10838314
+chat_outReplyNameText=-1
+chat_outReplyMediaMessageText=-3676417
+chat_textSelectBackground=1668989165
+actionBarTabSelector=303701281
+player_buttonActive=-13851650
+chat_outContactBackground=-1
+sharedMedia_linkPlaceholder=-723724
+windowBackgroundWhiteBlueText7=-12149279
+windowBackgroundWhiteBlueText3=-13530406
+windowBackgroundWhiteBlueText5=-12935951
+windowBackgroundWhiteBlueText4=-12675352
+chat_inViewsSelected=-258105181
+windowBackgroundWhiteLinkSelection=560114147
+inappPlayerClose=-7763066
+chat_outMediaIcon=-14707997
+chat_outAudioCacheSeekbar=738197503
+chats_sentClock=2073474246
+chat_inAudioSeekbar=-2762017
+chats_archiveBackground=-11294989
+chat_inPreviewInstantText=-15300135
+chat_inViews=-274882397
+chat_outLoaderSelected=-1
+chats_archivePinBackground=-4472113
+chat_messagePanelCursor=-12214815
+chat_sentError=-65536
+chat_inAudioDurationSelectedText=-7565679
+chat_outAudioSeekbarSelected=1688061683
+chat_inTimeText=-7105127
+chat_outBubbleGradient=-10701088
+chat_outReplyMessageText=-1
+chat_recordedVoiceDot=-833978
+chat_inVoiceSeekbarFill=-13132817
+chat_outAudioSeekbar=1704838899
+graySection=-592138
+chat_inVoiceSeekbar=-4538168
+chat_outFileProgress=-14707997
+profile_verifiedBackground=-11296533
+chat_outLoader=-1
+chats_actionPressedBackground=-13201944
+windowBackgroundWhiteGreenText2=-16470987
+chat_replyPanelName=-14054705
+chat_outMediaIconSelected=-14707987
+windowBackgroundWhiteValueText=-14054705
+chat_outAudioDurationText=-3676417
+chat_outMenu=-6500865
+statisticChartActiveLine=335544320
+chats_secretName=-16734706
+chat_outReplyMediaMessageSelectedText=-3676417
+chat_serviceText=-13092808
+chats_attachMessage=-13726513
+chat_outSentClock=1895825407
+chat_editMediaButton=-15033089
+chat_msgIvButtonPrimaryOut=#ff53ab49
+chat_msgIvButtonPrimaryOutText=#ffffffff
+chat_msgIvButtonPrimaryIn=#ff229af0
+chat_msgIvButtonPrimaryInPressed=-12412453
+chat_msgIvButtonPrimaryInText=#ffffffff""",
+"arctic": r"""chat_BlurAlpha=-872415232
+chat_BlurAlphaSlow=-1056964608
+chat_unreadMessagesStartText=-14512671
+chat_inFileBackgroundSelected=-2823172
+radioBackgroundChecked=-14638337
+dialogTextBlue=-14709290
+chat_inTextSelectionHighlight=673093357
+windowBackgroundWhiteBlueIcon=-12149256
+chat_inSentClockSelected=-7488295
+chat_goDownButtonCounterBackground=-13459733
+dialogCheckboxSquareBackground=-14380561
+chats_menuPhone=-1006632961
+chat_outViews=-1258291201
+chat_outViaBotNameText=-1
+profile_actionPressedBackground=-13924376
+location_sendLocationBackground=-11492107
+avatar_nameInMessageViolet=-8163354
+chat_inAudioSelectedProgress=-2034434
+chats_nameMessage=-13268780
+actionBarDefaultArchived=-1
+chat_messagePanelShadow=-452984832
+chat_inMediaIcon=-1
+chat_outAudioSeekbarFill=-1
+actionBarWhiteSelector=268435456
+location_actionPressedBackground=338794728
+player_time=-6511440
+chat_outFileProgressSelected=-13332255
+chat_outTimeSelectedText=-1056964609
+switch2Track=-691072
+chat_inContactNameText=-13487566
+chats_menuPhoneCats=-1
+chat_outPreviewLine=-1
+chat_inViaBotNameText=-13464859
+chat_outVoiceSeekbar=1895825407
+chats_menuTopShadowCats=2924287
+chats_nameMessage_threeLines=-12434359
+chat_inFileProgress=-1
+chat_inContactPhoneSelectedText=-7099204
+featuredStickers_addButtonPressed=-12478762
+actionBarTabUnactiveText=-7630182
+chat_outAudioTitleText=-1
+chats_unreadCounter=-16012289
+chat_inReplyMediaMessageSelectedText=-7099204
+chat_inBubble=-1
+chat_emojiPanelNewTrending=-13329680
+chat_outSentCheckRead=-939524097
+windowBackgroundWhiteBlackText=-13421773
+avatar_backgroundActionBarBlue=-1
+dialogTextLink=-14317077
+chat_status=-16478238
+windowBackgroundWhiteBlueHeader=-13789715
+chat_messagePanelVoiceBackground=-14052889
+switchTrackBlueChecked=-16743221
+profile_status=-15034394
+divider=-1644826
+actionBarDefaultIcon=-12562858
+chat_topPanelLine=-364404226
+chat_outInstantSelected=-1
+chat_outSentCheck=-922746881
+key_graySectionText=-8156525
+dialogButton=-13987604
+actionBarDefaultSubtitle=-7630182
+contextProgressInner2=-826024458
+chat_inContactPhoneText=-6182221
+chat_inlineResultIcon=-13328651
+chats_draft=-85777850
+dialogLineProgress=-14508825
+chat_serviceLink=-1
+chat_outPreviewInstantText=-1
+chat_inMenuSelected=-6110259
+chat_inLoaderSelected=-13394195
+chat_outLocationIcon=-452984833
+text_RedBold=-1682082
+chat_inBubbleShadow=1981626195
+chat_outAudioProgress=-10907938
+player_progress=-14441474
+chat_inReplyLine=-12478487
+chat_inQuote=-12478487
+dialogLineProgressBackground=-3152133
+chat_inReplyNameText=-13464859
+chat_outAudioPerfomerSelectedText=-1
+profile_title=-13224394
+chats_onlineCircle=-11810020
+chat_outAudioSelectedProgress=-10907938
+chat_messageTextOut=-1
+chat_inInstant=-14311696
+groupcreate_cursor=-13459475
+avatar_backgroundSaved=-12208385
+returnToCallBackground=-13853967
+chat_fieldOverlayText=-15430146
+chat_messagePanelSend=-14509328
+avatar_backgroundBlue=-11491866
+chat_inSentClock=-5195068
+chat_botSwitchToInlineText=-13464859
+chats_nameMessageArchived=-7237231
+chats_tabUnreadUnactiveBackground=-13655305
+chat_outSentCheckSelected=-1191182337
+chat_inVenueInfoSelectedText=-7099204
+dialogTextBlue2=-14772773
+dialogTextBlue4=-15625752
+actionBarTabActiveText=-13590803
+chat_topPanelMessage=-8354167
+calls_callReceivedGreenIcon=-13645978
+chats_pinnedOverlay=100663296
+chat_inForwardedNameText=-13464859
+chats_sentError=-65536
+chats_actionBackground=-11492107
+chat_outContactNameText=-1
+chat_TextSelectionCursor=-11424783
+chat_inSiteNameText=-13464859
+chat_linkSelectBackground=574923242
+windowBackgroundWhiteBlueText=-14579729
+switch2TrackChecked=-11491347
+actionBarDefaultSearch=-16777216
+contextProgressOuter1=-14114562
+contextProgressOuter2=-12213505
+chat_attachContactText=-2121728
+windowBackgroundWhiteLinkText=-14054705
+chat_outVenueInfoText=-1056964609
+chat_outContactPhoneText=-1056964609
+chat_inAudioTitleText=-14078928
+actionBarDefaultArchivedIcon=-13815755
+chat_messageLinkIn=-16677912
+chats_menuBackground=-1
+windowBackgroundCheckText=-1
+chat_serviceBackground=1431599255
+chats_secretIcon=-15093466
+chat_inFileBackground=-1313796
+chat_inBubbleSelected=-1706753
+chat_outViewsSelected=-1258291201
+chat_outInstant=-1
+actionBarDefaultSearchPlaceholder=-2005173381
+chat_outForwardedNameText=-1
+dialogRoundCheckBox=-13653259
+actionBarTabLine=-13655305
+chats_nameMessageArchived_threeLines=-7237231
+chat_outSiteNameText=-1
+chat_outUpCall=-4724737
+chat_inVoiceSeekbarSelected=-4663576
+dialogTextGray=-13460771
+chat_messageLinkOut=-1640449
+dialogRadioBackgroundChecked=-14311696
+picker_badge=-13261833
+chat_outFileInfoSelectedText=-1056964609
+chat_outAudioDurationSelectedText=-1056964609
+statisticChartLine_lightblue=-10966803
+statisticChartLine_blue=-13467675
+statisticChartLine_golden=-1853657
+statisticChartLine_green=-10369198
+statisticChartLine_lightgreen=-7352519
+statisticChartLine_red=-2075818
+statisticChartLine_indigo=-8422925
+statisticChartLine_orange=-881607
+color_lightblue=-10966803
+color_blue=-13467675
+color_yellow=-1853657
+color_green=-10369198
+color_lightgreen=-7352519
+color_red=-2075818
+color_purple=-8422925
+color_orange=-881607
+chat_topPanelTitle=-281900315
+chat_inAudioCacheSeekbar=1071179248
+chat_outContactIcon=-13332255
+chat_inFileInfoText=-6182221
+avatar_subtitleInProfileBlue=-7500403
+chat_inPreviewLine=-12739084
+profile_creatorIcon=-15626754
+profile_actionBackground=-12408586
+chats_sentCheck=-13982474
+chat_outVoiceSeekbarFill=-1
+chat_outReplyLine=-1
+chat_inAudioSeekbarFill=-11426840
+progressCircle=-12605954
+chat_inContactBackground=-13393417
+chat_outVenueInfoSelectedText=-1056964609
+wallpaperFileOffset=-1
+chat_outBubbleShadow=868467
+chat_outTextSelectionHighlight=1802747885
+chats_verifiedBackground=-12998152
+chat_inTimeSelectedText=-7099204
+chat_outFileBackgroundSelected=1351271669
+chat_outVoiceSeekbarSelected=1895825407
+actionBarDefaultTitle=-13421773
+windowBackgroundWhiteBlueButton=-14509832
+profile_verifiedCheck=-1
+chat_attachLocationText=-12801233
+chats_menuName=-1
+listSelectorSDK21=251658240
+chat_outFileNameText=-1
+picker_enabledButton=-14180619
+avatar_nameInMessagePink=-3453050
+windowBackgroundWhiteGrayText=-7629665
+chat_serviceIcon=-1
+avatar_nameInMessageBlue=-13464859
+actionBarDefault=-1
+profile_actionIcon=-1
+actionBarDefaultSelector=271200053
+chats_menuTopShadow=689394308
+chat_outAudioPerfomerText=-1
+inappPlayerPlayPause=-14770699
+chat_serviceBackgroundSelected=1968470167
+chat_inVenueInfoText=-6182221
+chat_replyPanelIcons=-14509328
+chat_outSentClockSelected=1895825407
+featuredStickers_addedIcon=-13325569
+chat_outFileBackground=1351271669
+chat_outBubbleSelected=-13332255
+avatar_backgroundInProfileBlue=-13330708
+chat_lockIcon=-9211021
+chat_inFileNameText=-14054705
+chat_inInstantSelected=-13464859
+chat_outFileInfoText=-1056964609
+chat_outContactPhoneSelectedText=-1056964609
+chat_inFileInfoSelectedText=-7099204
+chat_wallpaper=-2562829
+chat_outMenuSelected=-1862270977
+fastScrollActive=-14509328
+chat_muteIcon=1718842227
+chat_selectedBackground=756261375
+chat_recordedVoiceBackground=-12675093
+chats_actionMessage=-13268780
+avatar_actionBarSelectorBlue=255146562
+chat_addContact=-14775579
+switchTrackChecked=-14509328
+chat_inLoader=-12015626
+chat_adminSelectedText=-6769974
+avatar_actionBarIconBlue=-12433070
+chat_outTimeText=-1056964609
+chat_outBubble=-13332245
+chats_tabUnreadActiveBackground=-10048031
+actionBarDefaultArchivedTitle=-13420484
+chats_menuTopBackgroundCats=-11299889
+chat_outReplyNameText=-1
+chat_outReplyMediaMessageText=-1056964609
+chat_textSelectBackground=1027252973
+actionBarTabSelector=136982325
+player_buttonActive=-13851650
+chat_outContactBackground=-1
+sharedMedia_linkPlaceholder=-723724
+windowBackgroundWhiteBlueText7=-12149279
+windowBackgroundWhiteBlueText3=-13530406
+windowBackgroundWhiteBlueText5=-12935951
+windowBackgroundWhiteBlueText4=-12675352
+chat_inViewsSelected=-6373686
+windowBackgroundWhiteLinkSelection=560114147
+inappPlayerClose=-7563878
+chat_outMediaIcon=-13332255
+chat_outAudioCacheSeekbar=738197503
+chats_sentClock=2066650878
+chats_archiveBackground=-11294989
+chat_inPreviewInstantText=-15299362
+chat_outLoaderSelected=-1
+chats_archivePinBackground=-4472113
+chat_sentError=-65536
+chat_inAudioDurationSelectedText=-7099204
+chat_outAudioSeekbarSelected=1487394047
+chat_outReplyMessageText=-1
+chat_recordedVoiceDot=-833978
+chat_inVoiceSeekbarFill=-13132817
+chat_outAudioSeekbar=1487394047
+graySection=-460552
+chat_inVoiceSeekbar=-3419430
+chat_outFileProgress=-13332255
+profile_verifiedBackground=-12211980
+chat_outLoader=-1
+chats_actionPressedBackground=-13466664
+windowBackgroundWhiteGreenText2=-16470987
+chat_replyPanelName=-14054705
+chat_outMediaIconSelected=-13332255
+windowBackgroundWhiteValueText=-13134357
+chat_outAudioDurationText=-1056964609
+chat_outMenu=-1862270977
+statisticChartActiveLine=335544320
+chats_secretName=-16734706
+chat_outReplyMediaMessageSelectedText=-1056964609
+chat_serviceText=-1
+chats_attachMessage=-13268780
+chat_outSentClock=1895825407
+chat_editMediaButton=-15033089
+chat_msgIvButtonPrimaryIn=#ff229af0
+chat_msgIvButtonPrimaryInPressed=-12412453
+chat_msgIvButtonPrimaryInText=#ffffffff""",
+}
+
+THEME_NAMES = ["AMOLED", "Тёмно-синяя", "Светлая", "Арктика"]
+THEME_KEYS = ["amoled", "dark", "light", "arctic"]
+
+ACCENTS = [
+    ("Янтарь", "#FFB74D", "#B97A20"),
+    ("Неоновый синий", "#4FA3FF", "#2C6FB5"),
+    ("Фиолетовый", "#B388FF", "#7A4FBF"),
+    ("Мятный", "#4DD0A5", "#2B8F71"),
+    ("Коралл", "#FF7A6E", "#C64F45"),
+]
+
+WALLPAPERS = [
+    ("По умолчанию", None),
+    ("Угольный", "#0B0E14"),
+    ("Глубокий синий", "#101A2B"),
+    ("Тёплый", "#2A2118"),
+]
+
+BUBBLES = ["Стандарт", "Контраст", "Пастель"]
+
+ACCENT_KEYS = (
+    "dialogButton", "dialogTextBlue", "dialogTextBlue2", "dialogTextBlue3",
+    "dialogTextBlue4", "windowBackgroundWhiteBlueText", "windowBackgroundWhiteBlueText2",
+    "windowBackgroundWhiteBlueText3", "windowBackgroundWhiteBlueText4",
+    "windowBackgroundWhiteBlueText5", "windowBackgroundWhiteBlueText7",
+    "windowBackgroundWhiteBlueHeader", "chat_fieldOverlayText", "chat_messageLinkOut",
+    "chat_outInstant", "chat_inInstant", "chats_actionBackground",
+    "chats_unreadCounter", "checkboxSquareBackground", "switchTrackChecked",
+    "switchThumbChecked", "profile_actionIcon", "actionBarTabLine",
+    "chat_attachActiveTab", "chat_emojiPanelIconSelected", "player_buttonActive",
+    "chats_verifiedBackground", "dialogProgressCircle", "dialogRoundCheckBox",
+    "groupcreate_onlineText", "chats_nameIcon", "chat_outFileNameText",
+)
+
+DARK_OVERRIDES = {
+    "actionBarDefault": "#0E1117",
+    "actionBarDefaultTitle": "#FFFFFF",
+    "actionBarDefaultSubtitle": "#9AA7B4",
+    "actionBarDefaultIcon": "#FFFFFF",
+    "actionBarDefaultSearch": "#FFFFFF",
+    "actionBarDefaultSelector": "#1C2430",
+    "actionBarActionModeDefault": "#0E1117",
+    "actionBarActionModeDefaultTop": "#0E1117",
+    "actionBarDefaultSubmenuBackground": "#121722",
+    "actionBarDefaultSubmenuItem": "#E6EDF3",
+    "windowBackgroundWhite": "#0B0E14",
+    "windowBackgroundGray": "#0B0E14",
+    "dialogBackground": "#121722",
+    "dialogBackgroundGray": "#121722",
+    "windowBackgroundWhiteBlackText": "#FFFFFF",
+    "windowBackgroundWhiteGrayText": "#9AA7B4",
+    "windowBackgroundWhiteHintText": "#8B98A8",
+    "chats_menuBackground": "#0E1117",
+    "chats_menuItemText": "#E6EDF3",
+    "chats_menuItemIcon": "#9AA7B4",
+    "chat_messagePanelBackground": "#0E1117",
+    "chat_messagePanelText": "#FFFFFF",
+    "chat_messagePanelHint": "#9AA7B4",
+    "chat_messageTextIn": "#E6EDF3",
+    "chat_messageTextOut": "#E6EDF3",
+    "chat_inTimeText": "#8B98A8",
+    "chat_outTimeText": "#8B98A8",
+    "chat_serviceBackground": "#141B26",
+    "graySection": "#0F141D",
+    "divider": "#1B2230",
+    "listSelector": "#1E2836",
+    "chat_emojiPanelBackground": "#0E1117",
+    "player_background": "#0E1117",
+}
+
+LIGHT_OVERRIDES = {
+    "actionBarDefault": "#FFFFFF",
+    "actionBarDefaultTitle": "#1A1A1A",
+    "actionBarDefaultSubtitle": "#5F6368",
+    "actionBarDefaultIcon": "#5F6368",
+    "windowBackgroundWhite": "#FFFFFF",
+    "dialogBackground": "#FFFFFF",
+    "windowBackgroundWhiteBlackText": "#1A1A1A",
+    "windowBackgroundWhiteGrayText": "#5F6368",
+    "chats_menuBackground": "#FFFFFF",
+    "chats_menuItemText": "#202124",
+    "chat_messagePanelBackground": "#FFFFFF",
+    "chat_messagePanelText": "#1A1A1A",
+    "chat_messagePanelHint": "#8A8F98",
+    "chat_messageTextIn": "#202124",
+    "chat_messageTextOut": "#202124",
+    "divider": "#E0E0E0",
+    "graySection": "#F5F5F5",
+}
+
+
+def argb(value):
+    number = 0xFF000000 | int(value.lstrip("#"), 16)
+    return number - 0x100000000
+
+
+def build_theme(theme_index, accent_index, wallpaper_index, bubble_index):
+    theme_index = max(0, min(int(theme_index or 0), len(THEME_KEYS) - 1))
+    accent_index = max(0, min(int(accent_index or 0), len(ACCENTS) - 1))
+    wallpaper_index = max(0, min(int(wallpaper_index or 0), len(WALLPAPERS) - 1))
+    bubble_index = max(0, min(int(bubble_index or 0), len(BUBBLES) - 1))
+
+    key = THEME_KEYS[theme_index]
+    is_light = key in ("light", "arctic")
+    raw = THEMES[key]
+
+    values = {}
+    for line in raw.splitlines():
+        if "=" in line:
+            name, _, value = line.partition("=")
+            values[name.strip()] = value.strip()
+
+    overrides = dict(LIGHT_OVERRIDES if is_light else DARK_OVERRIDES)
+
+    accent, accent_dark = ACCENTS[accent_index][1:]
+    for name in ACCENT_KEYS:
+        overrides[name] = accent
+    overrides["chats_actionPressedBackground"] = accent_dark
+    overrides["chat_outInstantSelected"] = accent_dark
+    overrides["chat_inInstantSelected"] = accent_dark
+
+    wallpaper_color = WALLPAPERS[wallpaper_index][1]
+    if wallpaper_color:
+        overrides["chat_wallpaper"] = wallpaper_color
+
+    if bubble_index == 1:
+        overrides.update({
+            "chat_inBubble": "#F1F3F5" if is_light else "#151B26",
+            "chat_outBubble": "#DCEBFF" if is_light else "#2A3B55",
+            "chat_inBubbleSelected": "#E4E7EB" if is_light else "#1E2836",
+            "chat_outBubbleSelected": "#C7DCF5" if is_light else "#354963",
+        })
+    elif bubble_index == 2:
+        overrides.update({
+            "chat_inBubble": "#FFF3E0" if is_light else "#241B2B",
+            "chat_outBubble": "#FFE0B2" if is_light else "#3B2A4D",
+            "chat_inBubbleSelected": "#FBE3C0" if is_light else "#2E2337",
+            "chat_outBubbleSelected": "#F5CC96" if is_light else "#4A3560",
+        })
+
+    for name, color in overrides.items():
+        values[name] = str(argb(color))
+
+    return "\n".join("%s=%s" % (k, v) for k, v in values.items())
+
+
+class CompactInputHook(MethodHook):
+    def __init__(self, plugin):
+        self.plugin = plugin
+
+    def before_hooked_method(self, param):
+        try:
+            if not self.plugin.get_setting("compact_input", False):
+                return
+            from android.view import View
+            from com.th3nekit.finegram.core.configs import FinegramChatsConfig
+            from org.telegram.messenger import AndroidUtilities
+
+            if not FinegramChatsConfig.INSTANCE.getIOSMessageInputField():
+                return
+            args = param.args
+            if args is None or len(args) < 2:
+                return
+            spec = args[1]
+            size = View.MeasureSpec.getSize(spec)
+            target = AndroidUtilities.dp(52)
+            if size > target * 2:
+                args[1] = View.MeasureSpec.makeMeasureSpec(target, View.MeasureSpec.AT_MOST)
+        except Exception:
+            # Хук не должен ломать чат — при любой ошибке оставляем размер как есть.
+            pass
+
+
+class FinegramPanelPlugin(BasePlugin):
+    def on_plugin_load(self):
+        items = (
+            ("Открыть меню оформления", "msg_settings", self._on_open_menu),
+            ("Следующая тема", "msg_arrow_forward", self._on_next_theme),
+            ("Дневная тема", "msg_sunny", self._on_day_theme),
+            ("Ночная тема", "msg_moon", self._on_night_theme),
+            ("Применить оформление", "msg_check", self._on_apply_click),
+            ("Обновить плагин", "msg_download", self._on_update_click),
+            ("Компактный ввод (iOS)", "msg_edit", self._on_compact_click),
+        )
+        for menu_type in (MenuItemType.MAIN_MENU, MenuItemType.DRAWER_MENU):
+            for text, icon, callback in items:
+                self.add_menu_item(MenuItemData(
+                    menu_type=menu_type,
+                    text=text,
+                    icon=icon,
+                    on_click=callback,
+                ))
+        try:
+            enter_method = get_method(
+                "org.telegram.ui.Components.ChatActivityEnterView",
+                "onMeasure", "int", "int",
+            )
+            if enter_method is not None:
+                self.hook_method(enter_method, CompactInputHook(self), priority=5)
+        except Exception:
+            self.logger.exception("Compact input hook was not installed")
+
+        if self.get_setting("apply_on_start", True):
+            run_on_ui_thread(self._apply_theme, 1500)
+
+    def on_app_event(self, event_type):
+        if event_type != AppEvent.RESUME:
+            return
+        if not self.get_setting("auto_night", False):
+            return
+        hour = time.localtime().tm_hour
+        wanted = 2 if 7 <= hour < 19 else 0
+        if getattr(self, "_last_auto_theme", None) == wanted:
+            return
+        self._last_auto_theme = wanted
+        run_on_ui_thread(lambda: self._apply_theme(theme_override=wanted))
+
+    def _current_index(self, key, default):
+        value = self.get_setting(key, default)
+        try:
+            value = int(value)
+        except Exception:
+            value = default
+        return value
+
+    def _get_activity(self):
+        try:
+            fragment = get_last_fragment()
+            return fragment.getParentActivity() if fragment is not None else None
+        except Exception:
+            return None
+
+    def _notify(self, message):
+        try:
+            BulletinHelper.show_info(message)
+        except Exception:
+            self.logger.info(message)
+
+    def _on_open_menu(self, *args):
+        run_on_ui_thread(self._show_main_menu)
+
+    def _show_main_menu(self):
+        activity = self._get_activity()
+        if activity is None:
+            self.logger.error("Cannot open menu: no current activity")
+            return
+
+        theme_name = THEME_NAMES[self._current_index("theme_index", 0) % len(THEME_NAMES)]
+        accent_name = ACCENTS[self._current_index("accent_index", 0) % len(ACCENTS)][0]
+        wallpaper_name = WALLPAPERS[self._current_index("wallpaper_index", 0) % len(WALLPAPERS)][0]
+        bubble_name = BUBBLES[self._current_index("bubble_index", 0) % len(BUBBLES)]
+        auto = "вкл" if self.get_setting("auto_night", False) else "выкл"
+
+        items = [
+            "Тема: " + theme_name,
+            "Акцент: " + accent_name,
+            "Фон чата: " + wallpaper_name,
+            "Пузыри: " + bubble_name,
+            "Применить сейчас",
+            "Авто ночь: " + auto,
+            "Сбросить оформление",
+            "О плагине",
+            ("Обновить плагин" if UPDATE_URL or self.get_setting("update_url", "")
+             else "Обновить плагин (укажи ссылку)"),
+            "Компактный ввод (iOS): " + ("вкл" if self.get_setting("compact_input", False) else "выкл"),
+        ]
+        builder = AlertDialogBuilder(activity)
+        builder.set_title("Finegram Panel")
+        builder.set_message("Меню оформления")
+        builder.set_items(items, self._on_menu_item)
+        builder.set_negative_button("Закрыть", lambda dlg, which: dlg.dismiss())
+        builder.show()
+
+    def _on_menu_item(self, dialog, which):
+        try:
+            dialog.dismiss()
+        except Exception:
+            pass
+        if which == 0:
+            self._show_submenu("Выбери тему", THEME_NAMES, "theme_index", 0)
+        elif which == 1:
+            self._show_submenu("Выбери акцент", [a[0] for a in ACCENTS], "accent_index", 0)
+        elif which == 2:
+            self._show_submenu("Фон чата", [w[0] for w in WALLPAPERS], "wallpaper_index", 0)
+        elif which == 3:
+            self._show_submenu("Стиль пузырей", BUBBLES, "bubble_index", 0)
+        elif which == 4:
+            self._apply_theme()
+        elif which == 5:
+            current = bool(self.get_setting("auto_night", False))
+            self.set_setting("auto_night", not current, reload_settings=True)
+            run_on_ui_thread(self._show_main_menu)
+        elif which == 6:
+            self._reset_settings()
+        elif which == 7:
+            self._show_about()
+        elif which == 8:
+            self._on_update_click()
+        elif which == 9:
+            current = bool(self.get_setting("compact_input", False))
+            self.set_setting("compact_input", not current, reload_settings=True)
+            self._notify("Компактный ввод: " + ("вкл" if not current else "выкл"))
+            run_on_ui_thread(self._show_main_menu)
+
+    def _show_submenu(self, title, labels, key, default):
+        activity = self._get_activity()
+        if activity is None:
+            return
+
+        def on_pick(dialog, which):
+            try:
+                dialog.dismiss()
+            except Exception:
+                pass
+            self.set_setting(key, which, reload_settings=True)
+            self._apply_theme()
+
+        builder = AlertDialogBuilder(activity)
+        builder.set_title(title)
+        builder.set_items(labels, on_pick)
+        builder.set_negative_button("Назад", lambda dlg, which: run_on_ui_thread(self._show_main_menu))
+        builder.show()
+
+    def _reset_settings(self):
+        for key, value in (
+            ("theme_index", 0), ("accent_index", 0), ("wallpaper_index", 0),
+            ("bubble_index", 0), ("auto_night", False), ("apply_on_start", True),
+        ):
+            self.set_setting(key, value)
+        self.reload_settings()
+        self._apply_theme()
+
+    def _show_about(self):
+        activity = self._get_activity()
+        if activity is None:
+            return
+        builder = AlertDialogBuilder(activity)
+        builder.set_title("Finegram Panel 3.1")
+        builder.set_message(
+            "4 темы, 5 акцентов, 4 фона и 3 стиля пузырей. "
+            "Открой это меню из главного меню или ящика приложений."
+        )
+        builder.set_positive_button("OK", lambda dlg, which: dlg.dismiss())
+        builder.show()
+
+    def _on_update_click(self, *args):
+        url = self.get_setting("update_url", "") or UPDATE_URL
+        if not url:
+            activity = self._get_activity()
+            if activity is not None:
+                builder = AlertDialogBuilder(activity)
+                builder.set_title("Обновление плагина")
+                builder.set_message(
+                    "Укажи ссылку на .py файл плагина в настройках "
+                    "(поле «Ссылка на обновление»), затем нажми «Обновить плагин» ещё раз."
+                )
+                builder.set_positive_button("OK", lambda dlg, which: dlg.dismiss())
+                builder.show()
+            return
+        self._notify("Проверяю обновление…")
+        run_on_queue(lambda: self._download_and_install(url))
+
+    def _download_and_install(self, url):
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "FinegramPanel/3.0"})
+            with urllib.request.urlopen(request, timeout=25) as response:
+                data = response.read()
+            if len(data) > 2 * 1024 * 1024:
+                raise ValueError("слишком большой файл")
+
+            source = data.decode("utf-8", "replace")
+            if "__id__" not in source or "finegram_panel" not in source:
+                raise ValueError("это не плагин Finegram Panel")
+
+            remote_version = "unknown"
+            for line in source.splitlines():
+                if line.startswith("__version__") and "=" in line:
+                    remote_version = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    break
+            if remote_version == __version__:
+                run_on_ui_thread(lambda: self._notify("Версия уже актуальна: " + __version__))
+                return
+
+            path = os.path.join(get_cache_dir(), "finegram_panel_update.py")
+            write_file_bytes(path, data)
+
+            from java.io import File
+            from com.th3nekit.finegram.plugins import FGPluginsController
+
+            installed = FGPluginsController.INSTANCE.install(File(path))
+            if installed is None:
+                raise RuntimeError("установщик вернул пустой результат")
+
+            run_on_ui_thread(lambda: self._notify(
+                "Плагин обновлён до " + remote_version + ". Перезапусти клиент, если меню не обновилось."
+            ))
+        except Exception as error:
+            self.logger.exception("Plugin update failed")
+            run_on_ui_thread(lambda: self._notify("Не удалось обновить: " + str(error)))
+
+    def create_settings(self) -> List[Any]:
+        return [
+            Header(text="Finegram Panel"),
+            Selector(
+                key="theme_index", text="Тема", default=0,
+                items=THEME_NAMES, icon="msg_settings",
+                on_change=self._on_theme_changed,
+            ),
+            Selector(
+                key="accent_index", text="Акцент", default=0,
+                items=[item[0] for item in ACCENTS], icon="msg_list",
+                on_change=self._on_accent_changed,
+            ),
+            Selector(
+                key="wallpaper_index", text="Фон чата", default=0,
+                items=[item[0] for item in WALLPAPERS], icon="msg_image",
+                on_change=self._on_wallpaper_changed,
+            ),
+            Selector(
+                key="bubble_index", text="Стиль пузырей", default=0,
+                items=BUBBLES, icon="msg_bubble",
+                on_change=self._on_bubble_changed,
+            ),
+            Switch(
+                key="apply_on_start", text="Применять при запуске", default=True,
+                subtext="Восстанавливать оформление при старте клиента",
+                icon="msg_check",
+            ),
+            Switch(
+                key="auto_night", text="Авто смена дня/ночи", default=False,
+                subtext="Светлая тема с 7:00 до 19:00, тёмная в остальное время",
+                icon="msg_time",
+            ),
+            Switch(
+                key="compact_input", text="Компактная панель ввода (iOS)", default=False,
+                subtext="Уменьшает высоту поля ввода только при включённом iOS-стиле ввода",
+                icon="msg_edit",
+            ),
+            Input(
+                key="update_url", text="Ссылка на обновление",
+                default=UPDATE_URL,
+                subtext="Прямая ссылка на .py файл плагина для обновления из меню",
+                icon="msg_link",
+            ),
+            Text(
+                text="Обновить плагин из меню",
+                subtext="Проверить версию и установить новую без установки файла",
+                icon="msg_download",
+                on_click=self._on_update_click,
+            ),
+            Text(
+                text="Применить оформление сейчас",
+                subtext="Нажми после изменения настроек",
+                icon="msg_check",
+                on_click=self._on_apply_click,
+            ),
+            Text(
+                text="4 темы · 5 акцентов · 4 фона · 3 стиля пузырей",
+                subtext="Все цвета собираются локально и сохраняются в клиенте.",
+            ),
+        ]
+
+    def _on_theme_changed(self, index):
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_accent_changed(self, index):
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_wallpaper_changed(self, index):
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_bubble_changed(self, index):
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_apply_click(self, *args):
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_next_theme(self, *args):
+        index = (int(self.get_setting("theme_index", 0) or 0) + 1) % len(THEME_KEYS)
+        self.set_setting("theme_index", index, reload_settings=True)
+        run_on_ui_thread(self._apply_theme)
+
+    def _on_day_theme(self, *args):
+        self.set_setting("theme_index", 2, reload_settings=True)
+        run_on_ui_thread(lambda: self._apply_theme(theme_override=2))
+
+    def _on_night_theme(self, *args):
+        self.set_setting("theme_index", 0, reload_settings=True)
+        run_on_ui_thread(lambda: self._apply_theme(theme_override=0))
+
+    def _apply_theme(self, theme_override=None):
+        try:
+            from java.io import File
+            from org.telegram.ui.ActionBar import Theme
+
+            cache_dir = get_cache_dir()
+            ensure_dir_exists(cache_dir)
+            path = os.path.join(cache_dir, "finegram_panel.attheme")
+
+            theme_index = int(theme_override if theme_override is not None
+                              else self.get_setting("theme_index", 0) or 0)
+            accent_index = int(self.get_setting("accent_index", 0) or 0)
+            wallpaper_index = int(self.get_setting("wallpaper_index", 0) or 0)
+            bubble_index = int(self.get_setting("bubble_index", 0) or 0)
+
+            write_file(path, build_theme(theme_index, accent_index, wallpaper_index, bubble_index))
+            name = "Finegram " + THEME_NAMES[max(0, min(theme_index, len(THEME_NAMES) - 1))]
+            info = Theme.applyThemeFile(File(path), name, None, False)
+            if info is None:
+                self.logger.error("Theme.applyThemeFile returned null")
+            else:
+                self.logger.info("Applied: %s", name)
+        except Exception:
+            self.logger.exception("Failed to apply theme")
