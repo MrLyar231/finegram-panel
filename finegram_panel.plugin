@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.6"
+__version__ = "4.1.7"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -206,48 +206,19 @@ class FinegramPanel(BasePlugin):
                     if key in self._styled:
                         return
 
-                    from android.graphics.drawable import GradientDrawable
                     from org.telegram.messenger import AndroidUtilities
-                    from org.telegram.ui.ActionBar import Theme
 
-                    radius = AndroidUtilities.dp(24)
                     margin = AndroidUtilities.dp(32)
-                    color = Theme.getColor(Theme.key_chat_inBubble)
                     try:
                         self._view_padding[key] = (view.getPaddingLeft(), view.getPaddingTop(),
                                                    view.getPaddingRight(), view.getPaddingBottom())
                         view.setPadding(margin, self._view_padding[key][1],
                                         margin, self._view_padding[key][3])
-                    except Exception:
-                        pass
-                    names = ("messageEditTextContainer", "emojiButton", "attachLayout",
-                             "sendButtonContainer", "audioVideoSendButton")
-                    found = []
-                    for name in names:
-                        try:
-                            child = get_private_field(view, name)
-                            if child is None:
-                                continue
-                            found.append(name)
-                            self._originals[(key, name)] = child.getBackground()
-                            background = GradientDrawable()
-                            background.setCornerRadius(radius)
-                            background.setColor(color)
-                            try:
-                                background.setAlpha(170)
-                            except Exception:
-                                pass
-                            child.setBackground(background)
-                            params = child.getLayoutParams()
-                            if params is not None:
-                                params.leftMargin = margin
-                                params.rightMargin = margin
-                                child.setLayoutParams(params)
-                        except Exception:
-                            pass
+                    except Exception as error:
+                        self.logger.error("compact padding failed: %s", error)
                     self._styled.add(key)
-                    self.logger.info("compact styled view=%s children=%s margin=%d",
-                                     view.getClass().getSimpleName(), ",".join(found), margin)
+                    self.logger.info("compact side padding applied view=%s margin=%d",
+                                     view.getClass().getSimpleName(), margin)
                 except Exception as error:
                     if not getattr(self, "_hook_error_logged", False):
                         self._hook_error_logged = True
