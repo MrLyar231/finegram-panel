@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.5"
+__version__ = "4.1.6"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -180,6 +180,10 @@ class FinegramPanel(BasePlugin):
                         return
                     key = int(view.hashCode())
                     enabled = bool(self.get_setting("compact_input", False))
+                    if not getattr(self, "_hook_fired_logged", False):
+                        self._hook_fired_logged = True
+                        self.logger.info("compact hook fired enabled=%s view=%s",
+                                         enabled, view.getClass().getName())
                     if not enabled:
                         original_padding = self._view_padding.pop(key, None)
                         if original_padding is not None:
@@ -218,11 +222,13 @@ class FinegramPanel(BasePlugin):
                         pass
                     names = ("messageEditTextContainer", "emojiButton", "attachLayout",
                              "sendButtonContainer", "audioVideoSendButton")
+                    found = []
                     for name in names:
                         try:
                             child = get_private_field(view, name)
                             if child is None:
                                 continue
+                            found.append(name)
                             self._originals[(key, name)] = child.getBackground()
                             background = GradientDrawable()
                             background.setCornerRadius(radius)
@@ -240,9 +246,12 @@ class FinegramPanel(BasePlugin):
                         except Exception:
                             pass
                     self._styled.add(key)
-                    self.logger.info("compact styled view %s", view.getClass().getSimpleName())
-                except Exception:
-                    pass
+                    self.logger.info("compact styled view=%s children=%s margin=%d",
+                                     view.getClass().getSimpleName(), ",".join(found), margin)
+                except Exception as error:
+                    if not getattr(self, "_hook_error_logged", False):
+                        self._hook_error_logged = True
+                        self.logger.error("compact hook error: %s", error)
 
             count = 0
             for name in ("onMeasure", "onLayout"):
