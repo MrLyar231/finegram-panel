@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.5"
+__version__ = "4.0.6"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -208,19 +208,24 @@ class FinegramPanel(BasePlugin):
                 from org.telegram.messenger import AndroidUtilities
                 from org.telegram.ui.ActionBar import Theme
 
-                pad = AndroidUtilities.dp(12)
-                margin = AndroidUtilities.dp(8)
+                pad = AndroidUtilities.dp(14)
                 label = TextView(context)
                 label.setText(text if not subtext else text + "\n" + subtext)
                 label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
                 background = GradientDrawable()
-                background.setCornerRadius(AndroidUtilities.dp(14))
+                background.setCornerRadius(AndroidUtilities.dp(18))
                 background.setColor(Theme.getColor(Theme.key_chat_inBubble))
+                # полупрозрачное «жидкое стекло» + тонкая светлая кромка
+                try:
+                    background.setAlpha(130)
+                    background.setStroke(AndroidUtilities.dp(1), 0x30FFFFFF)
+                except Exception:
+                    pass
                 label.setBackground(background)
                 label.setPadding(pad, pad, pad, pad)
                 wrapper = FrameLayout(context)
                 params = FrameLayout.LayoutParams(-1, -2)
-                params.setMargins(margin, AndroidUtilities.dp(3), margin, AndroidUtilities.dp(3))
+                params.setMargins(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4))
                 wrapper.addView(label, params)
                 return wrapper
             except Exception:
