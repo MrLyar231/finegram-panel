@@ -5,7 +5,7 @@
 import os
 
 from android_utils import run_on_ui_thread
-from base_plugin import BasePlugin
+from base_plugin import BasePlugin, hook_wrapper
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
 from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, акценты, фон, меню и обновление"
 __author__ = "@MrLyar231"
-__version__ = "4.0.7"
+__version__ = "4.0.8"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -149,22 +149,51 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index,
 
 class FinegramPanel(BasePlugin):
     def on_plugin_load(self):
-        self._sync_compact()
+        self._install_compact_hook()
         if self.get_setting("apply_on_start", True):
             run_on_ui_thread(self._apply_theme, 1200)
 
-    def on_setting_changed(self, key, value):
-        if key == "compact_input":
-            run_on_ui_thread(self._sync_compact)
-
     def _sync_compact(self):
+        pass
+
+    def _install_compact_hook(self):
         try:
-            from com.th3nekit.finegram.core.configs import FinegramChatsConfig
-            enabled = bool(self.get_setting("compact_input", False))
-            FinegramChatsConfig.INSTANCE.setIOSMessageInputField(enabled)
-            self.logger.info("iOS input field set to %s", enabled)
+            from hook_utils import get_method, get_private_field
+
+            method = get_method(
+                "org.telegram.ui.Components.ChatActivityEnterView",
+                "onMeasure", "int", "int")
+            if method is None:
+                return
+
+            def before(param):
+                try:
+                    enabled = bool(self.get_setting("compact_input", False))
+                    view = param.thisObject
+                    if view is None:
+                        return
+                    state = 4 if enabled else 0  # INVISIBLE / VISIBLE
+                    for name in ("emojiButton", "attachLayout"):
+                        try:
+                            child = get_private_field(view, name)
+                            if child is not None:
+                                child.setVisibility(state)
+                        except Exception:
+                            pass
+                    try:
+                        pad = 0 if not enabled else 8
+                        from org.telegram.messenger import AndroidUtilities
+                        if enabled:
+                            pad = AndroidUtilities.dp(8)
+                        view.setPadding(int(pad), 0, int(pad), 0)
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+
+            self.hook_method(method, hook_wrapper(before=before), priority=5)
         except Exception:
-            self.logger.exception("cannot switch compact input")
+            self.logger.warning("compact hook unavailable")
 
     def _bubble(self, text, subtext="", on_click=None):
         from ui.settings import Custom
@@ -264,51 +293,51 @@ class FinegramPanel(BasePlugin):
         run_on_ui_thread(show)
 
     def create_settings(self):
-        accent_names = [a[0] for a in ACCENTS]
-        wall_names = [w[0] for w in WALLS]
-        color_names = [c[0] for c in BUBBLE_COLORS]
-        start_label = "Вкл" if self.get_setting("apply_on_start", True) else "Выкл"
-        compact_label = "Вкл" if self.get_setting("compact_input", False) else "Выкл"
         return [
             Header(text="Finegram Panel"),
-            self._bubble("Тема", self._current("theme_index", THEME_NAMES),
-                         lambda v: self._choose("Тема", THEME_NAMES, "theme_index")),
+            Selector(key="theme_index", text="Тема", default=0,
+                     items=THEME_NAMES, icon="msg_settings",
+                     on_change=self._changed),
             Divider(),
-            self._bubble("Цвет текста", self._current("accent_index", accent_names),
-                         lambda v: self._choose("Цвет текста", accent_names, "accent_index")),
+            Selector(key="accent_index", text="Цвет текста", default=0,
+                     items=[a[0] for a in ACCENTS], icon="msg_list",
+                     on_change=self._changed),
             Divider(),
-            self._bubble("Фон чата", self._current("wall_index", wall_names),
-                         lambda v: self._choose("Фон чата", wall_names, "wall_index")),
+            Selector(key="wall_index", text="Фон чата", default=0,
+                     items=[w[0] for w in WALLS], icon="msg_image",
+                     on_change=self._changed),
             Divider(),
             Header(text="Пузыри"),
-            self._bubble("Стиль пузырей", self._current("bubble_index", BUBBLES),
-                         lambda v: self._choose("Стиль пузырей", BUBBLES, "bubble_index")),
+            Selector(key="bubble_index", text="Стиль пузырей", default=0,
+                     items=BUBBLES, icon="msg_bubble",
+                     on_change=self._changed),
             Divider(),
-            self._bubble("Цвет входящих", self._current("in_color_index", color_names),
-                         lambda v: self._choose("Цвет входящих", color_names, "in_color_index")),
+            Selector(key="in_color_index", text="Цвет входящих", default=0,
+                     items=[c[0] for c in BUBBLE_COLORS], icon="msg_bubble",
+                     on_change=self._changed),
             Divider(),
-            self._bubble("Цвет исходящих", self._current("out_color_index", color_names),
-                         lambda v: self._choose("Цвет исходящих", color_names, "out_color_index")),
+            Selector(key="out_color_index", text="Цвет исходящих", default=0,
+                     items=[c[0] for c in BUBBLE_COLORS], icon="msg_bubble",
+                     on_change=self._changed),
             Divider(),
             Header(text="Поведение"),
-            self._bubble("Применять при запуске", start_label,
-                         lambda v: self._toggle("Применять при запуске",
-                                                "Восстанавливать оформление при старте?",
-                                                "apply_on_start", True)),
+            Switch(key="apply_on_start", text="Применять при запуске",
+                   default=True, icon="msg_check"),
             Divider(),
-            self._bubble("Компактный ввод", compact_label,
-                         lambda v: self._toggle("Компактный ввод",
-                                                "Добавить отступы по краям поля ввода?",
-                                                "compact_input", False)),
+            Switch(key="compact_input", text="Компактный ввод",
+                   default=False, icon="msg_edit",
+                   subtext="Пустые отступы по краям поля ввода"),
             Divider(),
             Header(text="Действия"),
-            self._bubble("Обновить плагин", "Ссылка уже встроена",
-                         lambda v: self._update_click()),
+            Text(text="Обновить плагин",
+                 subtext="Ссылка уже встроена — вставлять ничего не нужно",
+                 icon="msg_download", on_click=self._update_click),
             Divider(),
-            self._bubble("Установить изменение", "Применить с подтверждением",
-                         lambda v: self._apply_click()),
+            Text(text="Установить изменение",
+                 subtext="Применить выбранные настройки с подтверждением",
+                 icon="msg_check", on_click=self._apply_click),
             Divider(),
-            self._bubble("Автор", "@MrLyar231"),
+            Text(text="Автор: @MrLyar231", icon="msg_info"),
         ]
 
     def _changed(self, index):
