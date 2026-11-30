@@ -5,7 +5,7 @@
 import os
 
 from android_utils import run_on_ui_thread
-from base_plugin import BasePlugin
+from base_plugin import BasePlugin, hook_wrapper
 from file_utils import ensure_dir_exists, get_cache_dir, write_file
 from ui.settings import Custom, Divider, Header, Selector, Switch, Text
 
@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.1"
+__version__ = "4.1.2"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -148,7 +148,13 @@ def build_theme(theme_index, accent_index, wall_index, bubble_index,
 
 
 class FinegramPanel(BasePlugin):
+    def __init__(self):
+        BasePlugin.__init__(self)
+        self._styled = set()
+        self._originals = {}
+
     def on_plugin_load(self):
+        self._install_compact_hook()
         self._sync_compact()
         if self.get_setting("apply_on_start", True):
             run_on_ui_thread(self._apply_theme, 1200)
@@ -180,6 +186,76 @@ class FinegramPanel(BasePlugin):
         except Exception:
             self.logger.exception("preferences write failed")
         self.logger.info("compact input set to %s", enabled)
+
+    def _install_compact_hook(self):
+        try:
+            from hook_utils import get_method, get_private_field
+
+            method = get_method(
+                "org.telegram.ui.Components.ChatActivityEnterView",
+                "onMeasure", "int", "int")
+            if method is None:
+                return
+
+            def before(param):
+                try:
+                    view = param.thisObject
+                    if view is None:
+                        return
+                    key = int(view.hashCode())
+                    enabled = bool(self.get_setting("compact_input", False))
+                    if not enabled:
+                        for (saved_key, name), background in list(self._originals.items()):
+                            if saved_key == key:
+                                try:
+                                    child = get_private_field(view, name)
+                                    if child is not None and background is not None:
+                                        child.setBackground(background)
+                                except Exception:
+                                    pass
+                                self._originals.pop((saved_key, name), None)
+                        self._styled.discard(key)
+                        return
+                    if key in self._styled:
+                        return
+
+                    from android.graphics.drawable import GradientDrawable
+                    from org.telegram.messenger import AndroidUtilities
+                    from org.telegram.ui.ActionBar import Theme
+
+                    radius = AndroidUtilities.dp(24)
+                    margin = AndroidUtilities.dp(6)
+                    color = Theme.getColor(Theme.key_chat_inBubble)
+                    names = ("messageEditTextContainer", "emojiButton", "attachLayout",
+                             "sendButtonContainer", "audioVideoSendButton")
+                    for name in names:
+                        try:
+                            child = get_private_field(view, name)
+                            if child is None:
+                                continue
+                            self._originals[(key, name)] = child.getBackground()
+                            background = GradientDrawable()
+                            background.setCornerRadius(radius)
+                            background.setColor(color)
+                            try:
+                                background.setAlpha(170)
+                            except Exception:
+                                pass
+                            child.setBackground(background)
+                            params = child.getLayoutParams()
+                            if params is not None:
+                                params.leftMargin = margin
+                                params.rightMargin = margin
+                                child.setLayoutParams(params)
+                        except Exception:
+                            pass
+                    self._styled.add(key)
+                except Exception:
+                    pass
+
+            self.hook_method(method, hook_wrapper(before=before), priority=5)
+        except Exception:
+            self.logger.exception("compact visual hook failed")
 
     def _on_compact_changed(self, value):
         self._sync_compact()
@@ -373,7 +449,7 @@ class FinegramPanel(BasePlugin):
             Divider(),
             Switch(key="compact_input", text="Компактный ввод",
                    default=False, icon="msg_edit",
-                   subtext="Круглые кнопки и поле ввода с отступами (как на скрине)",
+                   subtext="Скруглённые пузыри кнопок и поля ввода с зазорами",
                    on_change=self._on_compact_changed),
             Divider(),
             Header(text="Действия"),
