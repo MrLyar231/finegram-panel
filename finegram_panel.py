@@ -13,7 +13,7 @@ __id__ = "finegram_panel"
 __name__ = "Finegram Panel"
 __description__ = "Панель оформления: темы, цвет текста, фон чата, пузыри, компактный ввод, обновление и перезапуск"
 __author__ = "@MrLyar231"
-__version__ = "4.1.4"
+__version__ = "4.1.5"
 __icon__ = "exteraPlugins/1"
 
 UPDATE_URL = "https://github.com/MrLyar231/finegram-panel/releases/latest/download/finegram_panel.py"
@@ -169,13 +169,9 @@ class FinegramPanel(BasePlugin):
 
     def _install_compact_hook(self):
         try:
-            from hook_utils import get_method, get_private_field
+            from hook_utils import get_private_field
 
-            method = get_method(
-                "org.telegram.ui.Components.ChatActivityEnterView",
-                "onMeasure", "int", "int")
-            if method is None:
-                return
+            target = "org.telegram.ui.Components.ChatActivityEnterView"
 
             def before(param):
                 try:
@@ -244,16 +240,26 @@ class FinegramPanel(BasePlugin):
                         except Exception:
                             pass
                     self._styled.add(key)
+                    self.logger.info("compact styled view %s", view.getClass().getSimpleName())
                 except Exception:
                     pass
 
-            self.hook_method(method, hook_wrapper(before=before), priority=5)
+            count = 0
+            for name in ("onMeasure", "onLayout"):
+                try:
+                    tokens = self.hook_all_methods(target, name,
+                                                   hook_wrapper(before=before), priority=5)
+                    count += len(tokens or [])
+                except Exception:
+                    pass
+            self.logger.info("compact hooks installed: %d", count)
         except Exception:
             self.logger.exception("compact visual hook failed")
 
     def _on_compact_changed(self, value):
         self._sync_compact()
-        self._notify("Компактный ввод: " + ("вкл" if value else "выкл") + " — перезапусти Finegram")
+        self.logger.info("compact switch changed to %s", value)
+        self._notify("Компактный ввод: " + ("вкл" if value else "выкл"))
 
     def _notify(self, message):
         try:
